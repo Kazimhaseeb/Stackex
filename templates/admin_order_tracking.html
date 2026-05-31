@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Order Tracking Dashboard</h2>
+    
+    <!-- Orders Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Order Tracking Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Product Name</th>
+                                    <th>Seller to Warehouse Tracking</th>
+                                    {% if show_admin_column|default(true) %}
+                                    <th>Warehouse to Buyer Tracking</th>
+                                    {% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td>
+                                        {% for product in order.products %}
+                                            <div>{{ product }}</div>
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        {% if order.tracking_info.seller_label and order.tracking_info.seller_label.transaction_id %}
+                                            <div class="tracking-section">
+                                                <div id="seller-tracking-{{ order.tracking_info.seller_label.transaction_id }}" class="tracking-data">
+                                                    {% if order.tracking_info.seller_tracking %}
+                                                        {% if order.tracking_info.seller_tracking.error %}
+                                                            <div class="alert alert-warning">
+                                                                <small>Error: {{ order.tracking_info.seller_tracking.error }}</small>
+                                                            </div>
+                                                        {% else %}
+                                                            <div class="tracking-summary">
+                                                                <div><strong>Status:</strong> <span class="status-value">Loading...</span></div>
+                                                                <div><strong>Est. delivery:</strong> <span class="eta-value">Loading...</span></div>
+                                                            </div>
+                                                        {% endif %}
+                                                    {% else %}
+                                                        <div class="text-muted">Loading tracking data...</div>
+                                                    {% endif %}
+                                                </div>
+                                                <button class="btn btn-primary mb-2 me-2 refresh-tracking-btn" onclick="refreshTrackingData('{{ order.tracking_info.seller_label.transaction_id }}', 'Seller to Warehouse (Generate Shipping Label)', 'seller-tracking-{{ order.tracking_info.seller_label.transaction_id }}')">
+                                                    <i class="fas fa-sync-alt me-1"></i>Refresh
+                                                </button>
+                                            </div>
+                                        {% else %}
+                                            <div class="text-muted">No seller tracking available</div>
+                                        {% endif %}
+                                    </td>
+                                    {% if show_admin_column|default(true) %}
+                                    <td>
+                                        {% if order.tracking_info.admin_label and order.tracking_info.admin_label.transaction_id %}
+                                            <div class="tracking-section">
+                                                <div id="admin-tracking-{{ order.tracking_info.admin_label.transaction_id }}" class="tracking-data">
+                                                    {% if order.tracking_info.admin_tracking %}
+                                                        {% if order.tracking_info.admin_tracking.error %}
+                                                            <div class="alert alert-warning">
+                                                                <small>Error: {{ order.tracking_info.admin_tracking.error }}</small>
+                                                            </div>
+                                                        {% else %}
+                                                            <div class="tracking-summary">
+                                                                <div><strong>Status:</strong> <span class="status-value">Loading...</span></div>
+                                                                <div><strong>Est. delivery:</strong> <span class="eta-value">Loading...</span></div>
+                                                            </div>
+                                                        {% endif %}
+                                                    {% else %}
+                                                        <div class="text-muted">Loading tracking data...</div>
+                                                    {% endif %}
+                                                </div>
+                                                <button class="btn btn-primary mb-2 me-2 refresh-tracking-btn" onclick="refreshTrackingData('{{ order.tracking_info.admin_label.transaction_id }}', 'Warehouse to Buyer (Admin Generate Shipping Label)', 'admin-tracking-{{ order.tracking_info.admin_label.transaction_id }}')">
+                                                    <i class="fas fa-sync-alt me-1"></i>Refresh
+                                                </button>
+                                            </div>
+                                        {% else %}
+                                            <div class="text-muted">No admin tracking available</div>
+                                        {% endif %}
+                                    </td>
+                                    {% endif %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Back Button -->
+    <div class="mt-4">
+        <a href="{{ back_url|default(url_for('admin_dashboard')) }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i>{{ back_text|default('Back to Admin Dashboard') }}
+        </a>
+    </div>
+</div>
+
+<style>
+    .tracking-section {
+        margin-bottom: 1rem;
+    }
+    
+    .tracking-data {
+        background-color: #f8f9fa;
+        border-radius: 0.375rem;
+        padding: 0.75rem;
+        margin-top: 0.5rem;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    .tracking-label {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+    }
+    
+    .tracking-data pre {
+        margin: 0;
+        font-size: 0.75rem;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+    }
+    
+    .card {
+        border-radius: 0.5rem;
+        box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    
+    .table th {
+        background-color: #f8f9fa;
+        border-color: #dee2e6;
+    }
+</style>
+
+<script>
+    // Endpoint base injected by server depending on role (admin vs buyer)
+    const trackingEndpointBase = "{{ tracking_endpoint_base|default('/admin/get_tracking_data') }}";
+
+    // Extract status and estimated delivery heuristically from arbitrary API response
+    function extractStatusAndEta(data) {
+        const result = { status: null, eta: null };
+
+        const isParsableDate = (value) => {
+            if (typeof value === 'string') {
+                const d = new Date(value);
+                return !isNaN(d.getTime());
+            }
+            if (typeof value === 'number') {
+                // Heuristic: epoch seconds vs ms
+                const ms = value > 1e12 ? value : value * 1000;
+                const d = new Date(ms);
+                return !isNaN(d.getTime());
+            }
+            return false;
+        };
+        const toDisplayDate = (value) => {
+            if (typeof value === 'number') {
+                const ms = value > 1e12 ? value : value * 1000;
+                return new Date(ms).toLocaleString();
+            }
+            return new Date(value).toLocaleString();
+        };
+
+        const visit = (node, path = []) => {
+            if (node == null) return;
+            if (Array.isArray(node)) {
+                for (const item of node) visit(item, path);
+                return;
+            }
+            if (typeof node === 'object') {
+                for (const [key, value] of Object.entries(node)) {
+                    const lowerKey = key.toLowerCase();
+
+                    // Status candidates
+                    if (result.status == null) {
+                        if (
+                            lowerKey === 'status' ||
+                            lowerKey === 'currentstatus' ||
+                            lowerKey === 'shipmentstatus' ||
+                            lowerKey.includes('statuscode') ||
+                            lowerKey.includes('statustext') ||
+                            lowerKey.includes('delivered')
+                        ) {
+                            if (typeof value === 'string') result.status = value;
+                            else if (typeof value === 'object' && value && typeof value.text === 'string') result.status = value.text;
+                        }
+                    }
+
+                    // ETA candidates
+                    if (result.eta == null) {
+                        const etaKey = (
+                            lowerKey.includes('eta') ||
+                            (lowerKey.includes('estimated') && lowerKey.includes('delivery')) ||
+                            lowerKey === 'estimateddelivery' ||
+                            lowerKey === 'estimated_delivery' ||
+                            lowerKey === 'estdeliverydate' ||
+                            lowerKey === 'estimateddeliverydate' ||
+                            lowerKey === 'estimated_delivery_date' ||
+                            lowerKey === 'deliveryestimate' ||
+                            lowerKey === 'delivery_estimate' ||
+                            lowerKey === 'estimatedarrival' ||
+                            lowerKey === 'estimated_arrival' ||
+                            lowerKey === 'expecteddeliverydate' ||
+                            lowerKey === 'deliverydate'
+                        );
+                        if (etaKey) {
+                            if (isParsableDate(value)) result.eta = toDisplayDate(value);
+                            else if (typeof value === 'object' && value) {
+                                // Try common nested shapes
+                                if (isParsableDate(value.date)) result.eta = toDisplayDate(value.date);
+                                else if (isParsableDate(value.estimated)) result.eta = toDisplayDate(value.estimated);
+                                else if (isParsableDate(value.expected)) result.eta = toDisplayDate(value.expected);
+                            }
+                        }
+                    }
+
+                    // Recurse
+                    if (typeof value === 'object' && value !== null) visit(value, path.concat([key]));
+                }
+            }
+        };
+
+        visit(data);
+
+        // Fallback: if no ETA, try to infer from a top-level estDeliveryDate
+        if (result.eta == null && (typeof data === 'object') && data) {
+            const directEta = data.estDeliveryDate || data.EstDeliveryDate;
+            if (isParsableDate(directEta)) result.eta = toDisplayDate(directEta);
+        }
+
+        // Fallback: status from most recent event if not present at root
+        if (result.status == null && Array.isArray(data?.events) && data.events.length > 0) {
+            // Assume events are chronological; pick last
+            const lastEvent = data.events[data.events.length - 1];
+            if (lastEvent && typeof lastEvent.status === 'string') result.status = lastEvent.status;
+        }
+        return result;
+    }
+
+    // Function to refresh tracking data
+    function refreshTrackingData(transactionId, labelType, containerId) {
+        const container = document.getElementById(containerId);
+        const refreshBtn = container.parentNode.querySelector('.refresh-tracking-btn');
+        
+        // Update button state
+        refreshBtn.disabled = true;
+        refreshBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Refreshing...';
+        
+        fetch(`${trackingEndpointBase}/${transactionId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    container.innerHTML = `<div class="alert alert-warning">Error: ${data.error}</div>`;
+                    return;
+                }
+
+                const { status, eta } = extractStatusAndEta(data);
+                const safeStatus = status || 'N/A';
+                const safeEta = eta || 'N/A';
+
+                container.innerHTML = `
+                    <div class="tracking-summary">
+                        <div><strong>Status:</strong> <span class="status-value">${safeStatus}</span></div>
+                        <div><strong>Est. delivery:</strong> <span class="eta-value">${safeEta}</span></div>
+                    </div>
+                `;
+            })
+            .catch(error => {
+                console.error('Error refreshing tracking data:', error);
+                container.innerHTML = `<div class="alert alert-danger">Error refreshing tracking data</div>`;
+            })
+            .finally(() => {
+                // Reset button state
+                refreshBtn.disabled = false;
+                refreshBtn.innerHTML = '<i class="fas fa-sync-alt me-1"></i>Refresh';
+            });
+    }
+
+    // Auto-load tracking data when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        const refreshButtons = document.querySelectorAll('.refresh-tracking-btn');
+        refreshButtons.forEach((btn, index) => {
+            // Add a small delay to avoid overwhelming the API
+            setTimeout(() => {
+                btn.click();
+            }, index * 1000); // 1 second delay between each request
+        });
+    });
+</script>
+{% endblock %}

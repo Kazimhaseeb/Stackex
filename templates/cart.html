@@ -1,0 +1,467 @@
+<!-- templates/cart.html -->
+{% extends "base.html" %}
+{% block title %}Checkout — Stackex{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="page-title">Checkout</h1>
+        <a href="{{ url_for('marketplace') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Continue Shopping
+        </a>
+    </div>
+
+    {% if cart_items %}
+    <form id="checkout-form" action="{{ url_for('create_payment_intent') }}" method="POST" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="row g-4">
+            <!-- ===== LEFT COLUMN ===== -->
+            <div class="col-lg-8">
+
+                <!-- Cart Items -->
+                <div class="checkout-card mb-4">
+                    <div class="checkout-card-header">
+                        <i class="bi bi-bag me-2 text-gold"></i>Cart Items
+                        <span class="ms-auto" style="font-size:12px;color:var(--text-muted);font-weight:400;text-transform:none;letter-spacing:0;">{{ cart_items|length }} item{{ 's' if cart_items|length != 1 }}</span>
+                    </div>
+                    {% for item in cart_items %}
+                    <div class="cart-item-row {{ '' if loop.last else 'border-bottom' }}">
+                        <div class="cart-item-info">
+                            <div style="font-weight:600;color:var(--text-primary);margin-bottom:4px;">{{ item.listing.name }}</div>
+                            <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">{{ item.listing.description[:60] }}{% if item.listing.description|length > 60 %}…{% endif %}</div>
+                            <div style="font-size:12px;color:var(--text-muted);">
+                                <i class="bi bi-person me-1"></i>{{ item.listing.seller.first_name }}
+                                <span class="ms-2"><i class="bi bi-rulers me-1"></i>{{ item.listing.weight }}</span>
+                            </div>
+                        </div>
+                        <div class="cart-item-price">
+                            <div style="font-weight:700;color:var(--gold);font-size:18px;">${{ "%.2f"|format(item.listing.price) }}</div>
+                            <a href="{{ url_for('remove_from_cart', item_id=item.id) }}" class="btn btn-outline-danger btn-sm mt-2" style="font-size:11px;padding:3px 10px;">
+                                <i class="bi bi-trash me-1"></i>Remove
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Shipping Info -->
+                <div class="checkout-card mb-4">
+                    <div class="checkout-card-header" data-bs-toggle="collapse" href="#shippingCollapse" role="button" aria-expanded="true" style="cursor:pointer;">
+                        <span><i class="bi bi-truck me-2 text-gold"></i>Shipping Information</span>
+                        <i class="bi bi-chevron-down ms-auto"></i>
+                    </div>
+                    <div class="collapse show" id="shippingCollapse">
+                        <div style="padding:24px;">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Full Name</label>
+                                    <input type="text" name="shipping_name" class="form-control" placeholder="John Smith" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Address</label>
+                                    <input type="text" name="shipping_address" class="form-control" placeholder="123 Main St" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">City</label>
+                                    <input type="text" name="shipping_city" class="form-control" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">State Code</label>
+                                    <input type="text" name="shipping_state_code" class="form-control" placeholder="NY" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Postal Code</label>
+                                    <input type="text" name="shipping_postal_code" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Country Code</label>
+                                    <input type="text" name="shipping_country_code" class="form-control" value="US" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Residential?</label>
+                                    <select name="shipping_is_residential" class="form-select" required>
+                                        <option value="true">Yes — Residential</option>
+                                        <option value="false">No — Commercial</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Phone</label>
+                                    <input type="tel" name="shipping_phone" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" name="shipping_email" class="form-control" required>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Billing Info -->
+                <div class="checkout-card mb-4">
+                    <div class="checkout-card-header" data-bs-toggle="collapse" href="#billingCollapse" role="button" aria-expanded="true" style="cursor:pointer;">
+                        <span><i class="bi bi-receipt me-2 text-gold"></i>Billing Information</span>
+                        <i class="bi bi-chevron-down ms-auto"></i>
+                    </div>
+                    <div class="collapse show" id="billingCollapse">
+                        <div style="padding:24px;">
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" id="sameAsShipping" name="same_as_shipping">
+                                <label class="form-check-label" for="sameAsShipping" style="font-size:14px;">Same as shipping address</label>
+                            </div>
+                            <div id="billingFields">
+                                <div class="row g-3">
+                                    <div class="col-md-6"><label class="form-label">Full Name</label><input type="text" name="billing_full_name" class="form-control" required></div>
+                                    <div class="col-md-6"><label class="form-label">Phone</label><input type="tel" name="billing_phone" class="form-control" required></div>
+                                    <div class="col-12"><label class="form-label">Address</label><input type="text" name="billing_street" class="form-control" required></div>
+                                    <div class="col-md-6"><label class="form-label">City</label><input type="text" name="billing_city" class="form-control" required></div>
+                                    <div class="col-md-4"><label class="form-label">State</label><input type="text" name="billing_state" class="form-control" required></div>
+                                    <div class="col-md-2"><label class="form-label">ZIP</label><input type="text" name="billing_zip" class="form-control" required></div>
+                                    <div class="col-12"><label class="form-label">Country</label><input type="text" name="billing_country" class="form-control" value="United States" required></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Save Shipping -->
+                <div class="mb-4">
+                    <button type="button" id="save-shipping-btn" class="btn btn-outline-secondary w-100" style="height:44px;">
+                        <i class="bi bi-floppy me-2"></i>Save Shipping & Calculate Rates
+                    </button>
+                    <div id="save-shipping-message" class="mt-2" style="font-size:13px;"></div>
+                </div>
+
+                <!-- Validation Service -->
+                <div class="checkout-card mb-4">
+                    <div class="checkout-card-header"><i class="bi bi-patch-check me-2 text-gold"></i>Metal Validation Service</div>
+                    <div style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+                        <label class="validation-option">
+                            <input type="radio" name="validation_type" value="standard" checked style="display:none;">
+                            <div class="validation-card" id="val-standard">
+                                <div class="validation-check"><i class="bi bi-check2"></i></div>
+                                <div class="validation-info">
+                                    <div style="font-weight:600;color:var(--text-primary);">Standard Validation</div>
+                                    <div style="font-size:12px;color:var(--text-muted);">XRF testing, certificate of authenticity</div>
+                                </div>
+                                <div style="font-weight:700;color:var(--gold);font-size:16px;">$49.99</div>
+                            </div>
+                        </label>
+                        <label class="validation-option">
+                            <input type="radio" name="validation_type" value="premium" style="display:none;">
+                            <div class="validation-card" id="val-premium">
+                                <div class="validation-check"><i class="bi bi-check2"></i></div>
+                                <div class="validation-info">
+                                    <div style="font-weight:600;color:var(--text-primary);">Premium Validation</div>
+                                    <div style="font-size:12px;color:var(--text-muted);">Full spectrographic analysis, priority service</div>
+                                </div>
+                                <div style="font-weight:700;color:var(--gold);font-size:16px;">$99.99</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Stripe Payment -->
+                <div class="checkout-card mb-4">
+                    <div class="checkout-card-header"><i class="bi bi-credit-card me-2 text-gold"></i>Payment Information</div>
+                    <div style="padding:20px;">
+                        <div id="card-element" class="form-control" style="padding:14px;height:auto;"></div>
+                        <div id="card-errors" class="mt-2" style="color:var(--danger);font-size:13px;" role="alert"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ===== RIGHT SIDEBAR ===== -->
+            <div class="col-lg-4">
+                <div class="order-summary-sticky">
+                    <div class="checkout-card">
+                        <div class="checkout-card-header"><i class="bi bi-calculator me-2 text-gold"></i>Order Summary</div>
+                        <div id="cart-summary-content" style="opacity:0.5;transition:opacity 0.3s;">
+                            <div class="summary-row"><span>Subtotal</span><span>$<span id="cart-product-cost">—</span></span></div>
+                            <div class="summary-row"><span>Validation</span><span>$<span id="cart-validation-cost">—</span></span></div>
+                            <div class="summary-row"><span>Insurance</span><span>$<span id="cart-insurance-cost">—</span></span></div>
+                            <div class="summary-row"><span>Shipping</span><span>$<span id="cart-shipping-cost">—</span></span></div>
+                            <div class="summary-total">
+                                <span>Grand Total</span>
+                                <span class="text-gold">$<span id="cart-grand-total">—</span></span>
+                            </div>
+                        </div>
+                        <div id="cart-summary-loading" style="display:flex;padding:20px;justify-content:center;align-items:center;gap:10px;">
+                            <div class="spinner-border" style="width:20px;height:20px;" role="status"></div>
+                            <span style="font-size:13px;color:var(--text-muted);">Calculating…</span>
+                        </div>
+
+                        <div style="padding:16px;border-top:1px solid var(--border);">
+                            <button type="submit" id="proceed-payment" class="btn btn-primary w-100" style="height:52px;font-size:16px;font-weight:600;">
+                                <i class="bi bi-lock me-2"></i>Proceed to Payment
+                            </button>
+                            <div class="d-flex justify-content-center gap-3 mt-3" style="font-size:11px;color:var(--text-muted);">
+                                <span><i class="bi bi-shield-check me-1 text-gold"></i>Secure</span>
+                                <span><i class="bi bi-lock me-1 text-gold"></i>Encrypted</span>
+                                <span><i class="bi bi-stripe me-1 text-gold"></i>Powered by Stripe</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </form>
+
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-bag-x"></i></div>
+        <h4>Your cart is empty</h4>
+        <p>Browse the marketplace to add precious metals to your cart.</p>
+        <a href="{{ url_for('marketplace') }}" class="btn btn-primary mt-2">
+            <i class="bi bi-shop me-1"></i>Browse Marketplace
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.checkout-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.checkout-card-header {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    font-size: 13px; font-weight: 600; color: var(--text-primary);
+    text-transform: uppercase; letter-spacing: 0.6px;
+    display: flex; align-items: center;
+}
+
+/* Cart Items */
+.cart-item-row { display: flex; align-items: center; gap: 20px; padding: 20px; }
+.cart-item-row.border-bottom { border-bottom: 1px solid var(--border); }
+.cart-item-info { flex: 1; }
+.cart-item-price { text-align: right; flex-shrink: 0; }
+
+/* Validation Cards */
+.validation-option { cursor: pointer; display: block; }
+.validation-card {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--bg-elevated); border: 1px solid var(--border-light);
+    border-radius: var(--radius); padding: 14px 16px;
+    transition: all 0.2s;
+}
+.validation-option input:checked + .validation-card {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+}
+.validation-check {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid var(--border-light);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; color: transparent; font-size: 12px;
+    transition: all 0.2s;
+}
+.validation-option input:checked + .validation-card .validation-check {
+    background: var(--gold); border-color: var(--gold); color: #000;
+}
+.validation-info { flex: 1; }
+
+/* Summary */
+.summary-row { display: flex; justify-content: space-between; padding: 10px 20px; font-size: 14px; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+.summary-total { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; font-weight: 700; font-size: 17px; color: var(--text-primary); }
+
+/* Sticky sidebar */
+.order-summary-sticky { position: sticky; top: 85px; }
+
+/* Empty State */
+.empty-state { text-align: center; padding: 80px 40px; background: var(--bg-surface); border: 1px dashed var(--border-light); border-radius: var(--radius-lg); }
+.empty-icon { font-size: 56px; color: var(--gold); opacity: 0.3; margin-bottom: 20px; }
+.empty-state h4 { color: var(--text-primary); font-weight: 600; margin-bottom: 8px; }
+.empty-state p { color: var(--text-muted); font-size: 14px; }
+
+@media (max-width: 768px) { .order-summary-sticky { position: static; } }
+</style>
+
+<script>
+// Validation radio visual toggle
+document.querySelectorAll('input[name="validation_type"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+        document.querySelectorAll('.validation-card').forEach(c => c.style.borderColor = '');
+    });
+});
+
+// Billing same-as-shipping toggle
+document.getElementById('sameAsShipping').addEventListener('change', function() {
+    document.getElementById('billingFields').style.display = this.checked ? 'none' : 'block';
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Load initial fees
+    document.getElementById('cart-summary-loading').style.display = 'flex';
+    document.getElementById('cart-summary-content').style.opacity = 0.4;
+    fetch('/cart/fees')
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('cart-product-cost').textContent = data.total_product_price.toFixed(2);
+            if (data.shipping_breakdown && data.shipping_breakdown.length > 0) {
+                document.getElementById('cart-shipping-cost').textContent = data.total_shipping.toFixed(2);
+                document.getElementById('cart-insurance-cost').textContent = data.total_insurance.toFixed(2);
+                document.getElementById('cart-validation-cost').textContent = data.total_validation_fee.toFixed(2);
+                document.getElementById('cart-grand-total').textContent = data.grand_total.toFixed(2);
+            } else {
+                document.getElementById('cart-shipping-cost').textContent = '0.00';
+                document.getElementById('cart-insurance-cost').textContent = '0.00';
+                document.getElementById('cart-validation-cost').textContent = '0.00';
+                document.getElementById('cart-grand-total').textContent = data.total_product_price.toFixed(2);
+            }
+        })
+        .finally(() => {
+            document.getElementById('cart-summary-loading').style.display = 'none';
+            document.getElementById('cart-summary-content').style.opacity = 1;
+        });
+
+    // Save Shipping button
+    const saveShippingBtn = document.getElementById('save-shipping-btn');
+    const saveShippingMsg = document.getElementById('save-shipping-message');
+    if (saveShippingBtn) {
+        saveShippingBtn.addEventListener('click', async function() {
+            saveShippingBtn.disabled = true;
+            saveShippingMsg.textContent = '';
+            document.getElementById('cart-summary-loading').style.display = 'flex';
+            document.getElementById('cart-summary-content').style.opacity = 0.4;
+            const form = document.getElementById('checkout-form');
+            const formData = new FormData(form);
+            const shippingFields = ['shipping_name','shipping_company_name','shipping_address','shipping_city','shipping_state_code','shipping_postal_code','shipping_country_code','shipping_is_residential','shipping_phone','shipping_email','validation_type','csrf_token'];
+            const billingFields = ['billing_full_name','billing_phone','billing_street','billing_city','billing_state','billing_zip','billing_country','same_as_shipping'];
+            const data = {};
+            shippingFields.forEach(f => { if (formData.get(f) !== null) data[f] = formData.get(f); });
+            if (!formData.get('same_as_shipping')) {
+                billingFields.forEach(f => { if (formData.get(f) !== null) data[f] = formData.get(f); });
+            }
+            try {
+                const resp = await fetch('/cart/save-shipping', {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRFToken': formData.get('csrf_token')},
+                    body: JSON.stringify(data)
+                });
+                let result, rawText;
+                try { rawText = await resp.text(); try { result = JSON.parse(rawText); } catch(e){result=null;} } catch(e){result=null;}
+                if (resp.ok && result && result.success) {
+                    const feesRes = await fetch('/cart/fees');
+                    const fees = await feesRes.json();
+                    document.getElementById('cart-product-cost').textContent = fees.total_product_price.toFixed(2);
+                    document.getElementById('cart-shipping-cost').textContent = fees.total_shipping.toFixed(2);
+                    document.getElementById('cart-insurance-cost').textContent = fees.total_insurance.toFixed(2);
+                    document.getElementById('cart-validation-cost').textContent = fees.total_validation_fee.toFixed(2);
+                    document.getElementById('cart-grand-total').textContent = fees.grand_total.toFixed(2);
+                    saveShippingMsg.innerHTML = '<span style="color:var(--success);"><i class="bi bi-check2-circle me-1"></i>Shipping info saved! Rates updated.</span>';
+                } else if (result && result.error) {
+                    saveShippingMsg.innerHTML = '<span style="color:var(--danger);">' + result.error + '</span>';
+                } else {
+                    saveShippingMsg.innerHTML = '<span style="color:var(--danger);">HTTP ' + resp.status + ': ' + (rawText || 'Unknown error') + '</span>';
+                }
+            } catch (err) {
+                saveShippingMsg.innerHTML = '<span style="color:var(--danger);">Network error: ' + err.message + '</span>';
+            } finally {
+                document.getElementById('cart-summary-loading').style.display = 'none';
+                document.getElementById('cart-summary-content').style.opacity = 1;
+                saveShippingBtn.disabled = false;
+            }
+        });
+    }
+});
+</script>
+
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async function () {
+    const stripe = Stripe("{{ stripe_publishable_key }}");
+    const elements = stripe.elements();
+    const card = elements.create("card", {
+        style: {
+            base: {
+                color: '#F1F5F9',
+                fontFamily: 'Inter, sans-serif',
+                fontSize: '15px',
+                '::placeholder': { color: '#64748B' }
+            },
+            invalid: { color: '#EF4444' }
+        }
+    });
+    card.mount("#card-element");
+
+    const form = document.getElementById("checkout-form");
+    const errorDiv = document.getElementById("card-errors");
+    const proceedButton = document.getElementById("proceed-payment");
+
+    form.setAttribute("novalidate", true);
+    form.querySelectorAll("input").forEach(input => input.removeAttribute("required"));
+
+    proceedButton.addEventListener("click", async function (event) {
+        event.preventDefault();
+        proceedButton.disabled = true;
+        proceedButton.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing…';
+
+        const { paymentMethod, error } = await stripe.createPaymentMethod({ type: "card", card: card });
+
+        if (error) {
+            errorDiv.textContent = error.message;
+            proceedButton.disabled = false;
+            proceedButton.innerHTML = '<i class="bi bi-lock me-2"></i>Proceed to Payment';
+            return;
+        }
+
+        const formData = new FormData(form);
+        formData.append("payment_method_id", paymentMethod.id);
+
+        const response = await fetch(form.action, {
+            method: "POST",
+            headers: { "X-Requested-With": "XMLHttpRequest" },
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!data.success) {
+            errorDiv.textContent = data.error || "Payment failed.";
+            proceedButton.disabled = false;
+            proceedButton.innerHTML = '<i class="bi bi-lock me-2"></i>Proceed to Payment';
+            return;
+        }
+
+        await fetch("{{ url_for('checkout_payment') }}", {
+            method: "POST",
+            headers: {"X-CSRFToken": formData.get("csrf_token"), "X-Requested-With": "XMLHttpRequest"}
+        });
+
+        const message = document.createElement("div");
+        message.className = "alert alert-success mt-4";
+        message.innerHTML = '<i class="bi bi-check2-circle me-2"></i>Payment successful! Your order has been placed.';
+        form.parentNode.insertBefore(message, form.nextSibling);
+        form.style.display = "none";
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    });
+});
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const checkoutForm = document.getElementById('checkout-form');
+    if (!checkoutForm) return;
+    checkoutForm.addEventListener('submit', function(e) {
+        let valid = true, messages = [];
+        const shippingFields = ['shipping_name','shipping_address','shipping_city','shipping_state_code','shipping_postal_code','shipping_country_code','shipping_is_residential','shipping_phone','shipping_email'];
+        shippingFields.forEach(function(name) {
+            const field = checkoutForm.querySelector(`[name="${name}"]`);
+            if (field && !field.value) { valid = false; messages.push('Please fill in all required shipping fields.'); }
+        });
+        const sameAsShipping = checkoutForm.querySelector('[name="same_as_shipping"]');
+        if (!sameAsShipping || !sameAsShipping.checked) {
+            const billingFields = ['billing_full_name','billing_phone','billing_street','billing_city','billing_state','billing_zip','billing_country'];
+            billingFields.forEach(function(name) {
+                const field = checkoutForm.querySelector(`[name="${name}"]`);
+                if (field && !field.value) { valid = false; messages.push('Please fill in all required billing fields.'); }
+            });
+        }
+        if (!valid) { e.preventDefault(); alert([...new Set(messages)].join('\n')); }
+    });
+});
+</script>
+{% endblock %}

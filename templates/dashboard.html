@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Stackex{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+
+    <!-- ===== WELCOME BANNER ===== -->
+    <div class="dash-banner mb-4">
+        <div class="dash-banner-left">
+            <div class="dash-avatar">{{ current_user.first_name[0] }}{{ current_user.last_name[0] if current_user.last_name else '' }}</div>
+            <div>
+                <h1 class="dash-welcome">Welcome back, {{ current_user.first_name }}!</h1>
+                <div class="d-flex align-items-center gap-2 mt-1">
+                    <span class="role-badge">{{ current_user.active_role|title }}</span>
+                    <span style="font-size:12px;color:var(--text-muted);">{{ current_user.email }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="dash-banner-actions">
+            {% if current_user.active_role == 'seller' %}
+                <a href="{{ url_for('new_listing') }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-circle me-1"></i>New Listing
+                </a>
+                <a href="{{ url_for('seller_order_tracking') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-truck me-1"></i>Order Tracking
+                </a>
+            {% endif %}
+            {% if current_user.active_role == 'buyer' %}
+                <a href="{{ url_for('order_tracking') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-truck me-1"></i>Track Orders
+                </a>
+            {% endif %}
+            <a href="{{ url_for('orders') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-receipt me-1"></i>Orders
+            </a>
+        </div>
+    </div>
+
+    <!-- ===== ADMIN PANEL ===== -->
+    {% if current_user.active_role == 'admin' %}
+    <div class="admin-panel mb-4">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-shield-fill" style="color:#EF4444;font-size:18px;"></i>
+            <span style="font-weight:700;font-size:16px;color:var(--text-primary);">Admin Control Panel</span>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ url_for('admin_received_orders') }}" class="btn btn-sm" style="background:rgba(239,68,68,0.1);color:#EF4444;border:1px solid rgba(239,68,68,0.25);">
+                <i class="bi bi-inbox me-1"></i>Received Orders
+            </a>
+            <a href="{{ url_for('admin_order_tracking') }}" class="btn btn-sm" style="background:rgba(239,68,68,0.1);color:#EF4444;border:1px solid rgba(239,68,68,0.25);">
+                <i class="bi bi-truck me-1"></i>Order Tracking
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ===== STRIPE SETUP (Sellers) ===== -->
+    {% if current_user.active_role == 'seller' %}
+    <div class="stripe-card mb-4">
+        <div class="stripe-card-icon">
+            {% if current_user.stripe_account_id %}
+                <i class="bi bi-check-circle-fill" style="color:var(--success);"></i>
+            {% else %}
+                <i class="bi bi-credit-card-2-front" style="color:var(--gold);"></i>
+            {% endif %}
+        </div>
+        <div class="stripe-card-body">
+            {% if current_user.stripe_account_id %}
+                <div style="font-weight:600;color:var(--text-primary);">Stripe Connected</div>
+                <div style="font-size:13px;color:var(--text-muted);">Your payment account is active and ready to receive funds.</div>
+            {% else %}
+                <div style="font-weight:600;color:var(--text-primary);">Connect Stripe to Get Paid</div>
+                <div style="font-size:13px;color:var(--text-muted);">Link your Stripe account to receive payments from buyers.</div>
+            {% endif %}
+        </div>
+        <div class="stripe-card-actions">
+            {% if current_user.stripe_account_id %}
+                <a href="{{ url_for('update_stripe_info') }}" class="btn btn-warning btn-sm">Update Info</a>
+                <a href="{{ url_for('stripe_panel', account_id=current_user.stripe_account_id) }}" class="btn btn-primary btn-sm">View Earnings</a>
+            {% else %}
+                <a href="{{ url_for('create_stripe_account') }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-stripe me-1"></i>Connect Stripe
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ===== STAT CARDS ===== -->
+    <div class="row g-3 mb-4">
+        {% if current_user.active_role == 'buyer' %}
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-bag-check"></i></div>
+                <div class="stat-value">{{ current_user.purchases|length }}</div>
+                <div class="stat-label">Total Orders</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="background:rgba(245,158,11,0.1);color:var(--warning);"><i class="bi bi-clock"></i></div>
+                <div class="stat-value" style="color:var(--warning);">{{ current_user.purchases|selectattr('status','equalto','pending')|list|length }}</div>
+                <div class="stat-label">Pending</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="background:rgba(34,197,94,0.1);color:var(--success);"><i class="bi bi-check2-circle"></i></div>
+                <div class="stat-value" style="color:var(--success);">{{ current_user.purchases|selectattr('status','equalto','completed')|list|length }}</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+        {% elif current_user.active_role == 'seller' %}
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-tags"></i></div>
+                <div class="stat-value">{{ current_user.listings|selectattr('status','equalto','active')|list|length }}</div>
+                <div class="stat-label">Active Listings</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="background:rgba(34,197,94,0.1);color:var(--success);"><i class="bi bi-currency-dollar"></i></div>
+                <div class="stat-value" style="color:var(--success);">${{ "%.0f"|format(current_user.sales|sum(attribute='total')) }}</div>
+                <div class="stat-label">Total Sales</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="background:rgba(56,189,248,0.1);color:var(--info);"><i class="bi bi-star"></i></div>
+                <div class="stat-value" style="color:var(--info);">{{ "%.1f"|format(current_user.get_average_rating('seller')) }}</div>
+                <div class="stat-label">Avg Rating</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ===== ACCOUNT INFO ROW ===== -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="info-card">
+                <div class="info-card-header"><i class="bi bi-person-circle me-2 text-gold"></i>Account Overview</div>
+                <div class="info-row"><span class="info-key">Email</span><span class="info-val">{{ current_user.email }}</span></div>
+                <div class="info-row"><span class="info-key">Phone</span><span class="info-val">{{ current_user.phone or '—' }}</span></div>
+                <div class="info-row"><span class="info-key">Role</span><span class="info-val">{{ current_user.active_role|title }}</span></div>
+                <div class="mt-3">
+                    <a href="{{ url_for('profile') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-pencil me-1"></i>Edit Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% if current_user.role == 'both' %}
+        <div class="col-md-6">
+            <div class="info-card">
+                <div class="info-card-header"><i class="bi bi-arrow-left-right me-2 text-gold"></i>Switch Role</div>
+                <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Toggle between buyer and seller modes.</p>
+                <div class="d-flex gap-2">
+                    <form action="{{ url_for('switch_role', role='buyer') }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm {% if current_user.active_role == 'buyer' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            <i class="bi bi-person me-1"></i>Buyer
+                        </button>
+                    </form>
+                    <form action="{{ url_for('switch_role', role='seller') }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm {% if current_user.active_role == 'seller' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            <i class="bi bi-shop me-1"></i>Seller
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% elif current_user.role != 'both' %}
+        <div class="col-md-6">
+            <div class="info-card">
+                <div class="info-card-header"><i class="bi bi-plus-square me-2 text-gold"></i>Expand Account</div>
+                {% if current_user.role == 'buyer' %}
+                <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">List your own precious metals and start earning.</p>
+                <form action="{{ url_for('add_role', role='seller') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-shop me-1"></i>Become a Seller</button>
+                </form>
+                {% else %}
+                <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Browse and purchase metals from verified sellers.</p>
+                <form action="{{ url_for('add_role', role='buyer') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-bag me-1"></i>Become a Buyer</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ===== DATA TABLE ===== -->
+    {% if current_user.active_role == 'buyer' %}
+    <div class="dash-table-section">
+        <div class="dash-table-header">
+            <h2 class="section-title">Your Purchases</h2>
+            <a href="{{ url_for('orders') }}" class="view-more">View All <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr>
+                    <th>Order ID</th><th>Product</th><th>Amount</th><th>Status</th><th>Date</th>
+                </tr></thead>
+                <tbody>
+                {% if current_user.purchases %}
+                    {% for order in current_user.purchases %}
+                    <tr>
+                        <td style="color:var(--text-muted);font-family:monospace;">#{{ order.id }}</td>
+                        <td>{{ order.transactions[0].listing.name if order.transactions else '—' }}</td>
+                        <td class="text-gold fw-600">${{ "%.2f"|format(order.total) }}</td>
+                        <td>
+                            {% if order.status == 'completed' %}<span class="badge bg-success">Completed</span>
+                            {% elif order.status == 'pending' %}<span class="badge bg-warning">Pending</span>
+                            {% else %}<span class="badge bg-secondary">{{ order.status|title }}</span>{% endif %}
+                        </td>
+                        <td style="color:var(--text-muted);">{{ order.created_at.strftime('%b %d, %Y') }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="5" class="text-center" style="padding:32px;color:var(--text-muted);">No purchase history yet</td></tr>
+                {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% elif current_user.active_role == 'seller' %}
+    <div class="dash-table-section">
+        <div class="dash-table-header">
+            <h2 class="section-title">Your Listings</h2>
+            <a href="{{ url_for('new_listing') }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add New</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr>
+                    <th>Product</th><th>Price</th><th>Status</th><th>Listed</th><th>Actions</th>
+                </tr></thead>
+                <tbody>
+                {% if current_user.listings %}
+                    {% for listing in current_user.listings %}
+                    <tr>
+                        <td style="font-weight:500;color:var(--text-primary);">{{ listing.name }}</td>
+                        <td class="text-gold fw-600">${{ "%.2f"|format(listing.price) }}</td>
+                        <td>
+                            {% if listing.status == 'active' %}<span class="badge bg-success">Active</span>
+                            {% elif listing.status == 'sold' %}<span class="badge bg-info">Sold</span>
+                            {% else %}<span class="badge bg-secondary">{{ listing.status|title }}</span>{% endif %}
+                        </td>
+                        <td style="color:var(--text-muted);">{{ listing.created_at.strftime('%b %d, %Y') }}</td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a href="{{ url_for('edit_listing', listing_id=listing.id) }}" class="btn btn-outline-secondary btn-sm" style="padding:3px 10px;font-size:12px;">Edit</a>
+                                <form action="{{ url_for('listing_operations', listing_id=listing.id) }}" method="POST" class="d-inline"
+                                      onsubmit="return confirm('Delete this listing?')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="_method" value="DELETE">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" style="padding:3px 10px;font-size:12px;">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="5" class="text-center" style="padding:32px;color:var(--text-muted);">No listings yet — <a href="{{ url_for('new_listing') }}" class="auth-link">create your first</a></td></tr>
+                {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<style>
+/* Banner */
+.dash-banner {
+    background: linear-gradient(135deg, #0D1629 0%, #111E35 100%);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: relative;
+    overflow: hidden;
+}
+.dash-banner::before {
+    content: '';
+    position: absolute;
+    top: -40%; right: -10%;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(212,168,67,0.08) 0%, transparent 70%);
+    pointer-events: none;
+}
+.dash-banner-left { display: flex; align-items: center; gap: 16px; }
+.dash-banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dash-avatar {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--gold-dim);
+    border: 2px solid rgba(212,168,67,0.4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; color: var(--gold);
+    flex-shrink: 0;
+}
+.dash-welcome { font-size: 20px; font-weight: 700; color: var(--text-primary); margin: 0; }
+.role-badge {
+    background: var(--gold-dim);
+    color: var(--gold);
+    border: 1px solid rgba(212,168,67,0.3);
+    border-radius: 12px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Admin panel */
+.admin-panel {
+    background: rgba(239,68,68,0.05);
+    border: 1px solid rgba(239,68,68,0.2);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+}
+
+/* Stripe card */
+.stripe-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.stripe-card-icon { font-size: 28px; flex-shrink: 0; }
+.stripe-card-body { flex: 1; }
+.stripe-card-actions { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+
+/* Info card */
+.info-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    height: 100%;
+}
+.info-card-header {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+}
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+}
+.info-row:last-of-type { border-bottom: none; }
+.info-key { color: var(--text-muted); }
+.info-val { color: var(--text-primary); font-weight: 500; }
+
+/* Table section */
+.dash-table-section {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+.dash-table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+}
+.dash-table-header .section-title { margin: 0; font-size: 16px; }
+.dash-table-section .table { margin: 0; }
+.dash-table-section .table th { padding-left: 24px; }
+.dash-table-section .table td { padding-left: 24px; }
+.fw-600 { font-weight: 600; }
+</style>
+
+<script>
+function connectWithStripe() {
+    window.location.href = "{{ url_for('create_stripe_account') }}";
+}
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Seller Dashboard — Stackex{% endblock %}
+{% block content %}
+<div class="container mt-5 text-center">
+    <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:48px;max-width:500px;margin:0 auto;">
+        <i class="bi bi-shop" style="font-size:48px;color:var(--gold);opacity:0.5;"></i>
+        <h2 style="color:var(--text-primary);margin-top:16px;">Seller Dashboard</h2>
+        <p style="color:var(--text-muted);font-size:14px;">Manage listings, track sales, and configure your Stripe account.</p>
+        <div class="d-flex gap-2 justify-content-center mt-2">
+            <a href="{{ url_for('dashboard') }}" class="btn btn-primary">Go to Dashboard</a>
+            {% if not current_user.stripe_account_id %}
+            <form action="{{ url_for('create_stripe_account') }}" method="POST">
+                <button type="submit" class="btn btn-outline-secondary">Connect Stripe</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h2>All Received Orders</h2>
+    <table class="table table-bordered mt-4">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Products</th>
+                <th>Status</th>
+                <th>Buyer</th>
+                <th>Seller</th>
+                <th>Shipping Label</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>{{ order.date.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    <ul>
+                        {% for name in order.products %}
+                        <li>{{ name }}</li>
+                        {% endfor %}
+                    </ul>
+                </td>
+                <td>{{ order.status }}</td>
+                <td>{{ order.buyer.first_name }} {{ order.buyer.last_name }} ({{ order.buyer.email }})</td>
+                <td>{{ order.seller.first_name }} {{ order.seller.last_name }} ({{ order.seller.email }})</td>
+                <td>
+                    {% if order.admin_shipping_label %}
+                        <a href="{{ order.admin_shipping_label.pdf_url }}" target="_blank" class="btn btn-primary btn-sm">View Shipping Label</a>
+                    {% else %}
+                        <button type="button" class="btn btn-primary btn-sm generate-label-btn" data-order-id="{{ order.id }}">Generate Shipping Label</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6">No orders found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary mt-3">Back to Admin Dashboard</a>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.generate-label-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const orderId = btn.getAttribute('data-order-id');
+                const originalText = btn.textContent;
+                
+                // Update button state
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Generating...';
+                
+                // Make AJAX request
+                fetch(`/admin/generate_shipping_label/${orderId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token() }}'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.pdf_url) {
+                        // Open PDF in new tab
+                        window.open(data.pdf_url, '_blank');
+                        
+                        // Update button to show "View Shipping Label" link
+                        btn.outerHTML = `<a href="${data.pdf_url}" target="_blank" class="btn btn-primary btn-sm">View Shipping Label</a>`;
+                        
+                        // Show success message
+                        if (data.message) {
+                            // You can add a toast notification here if you have one
+                            console.log(data.message);
+                        }
+                    } else {
+                        // Show error message
+                        alert('Failed to generate label: ' + (data.error || 'Unknown error'));
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error generating shipping label: ' + error.message);
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}
+
+{% block scripts %}
+<!-- Script is already included above -->
+{% endblock %} 

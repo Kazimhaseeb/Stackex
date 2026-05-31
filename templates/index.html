@@ -1,0 +1,423 @@
+{% extends "base.html" %}
+{% block title %}Stackex — Buy & Sell Precious Metals{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+
+    <!-- ===== HERO SECTION ===== -->
+    <div class="hero-section mb-5">
+        <div class="row align-items-center">
+            <div class="col-lg-6 col-md-7">
+                <div class="d-inline-flex align-items-center gap-2 mb-3 hero-badge">
+                    <i class="bi bi-patch-check-fill" style="color:var(--gold);font-size:14px;"></i>
+                    <span>Trusted Precious Metals Exchange</span>
+                </div>
+                <h1 class="hero-title">
+                    Buy &amp; Sell<br>
+                    <span class="highlight">Precious Metals</span><br>
+                    at Market Value
+                </h1>
+                <p class="hero-text">
+                    Discover, trade, and validate gold, silver, platinum, and palladium
+                    at real-time spot prices. Trust, security, and transparency at every step.
+                </p>
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="{{ url_for('marketplace') }}" class="btn btn-primary" style="height:46px;padding:0 28px;display:inline-flex;align-items:center;gap:8px;">
+                        <i class="bi bi-shop"></i> Explore Marketplace
+                    </a>
+                    {% if not current_user.is_authenticated %}
+                    <a href="{{ url_for('signup') }}" class="btn btn-outline-secondary" style="height:46px;padding:0 28px;display:inline-flex;align-items:center;gap:8px;">
+                        <i class="bi bi-person-plus"></i> Join Free
+                    </a>
+                    {% endif %}
+                </div>
+
+                <!-- Spot Price Ticker -->
+                <div class="spot-ticker mt-4">
+                    <div class="spot-item">
+                        <span class="spot-metal">Gold</span>
+                        <span class="spot-symbol">XAU</span>
+                        <span class="spot-price text-gold">$2,318</span>
+                        <span class="spot-change up"><i class="bi bi-arrow-up-short"></i>+0.4%</span>
+                    </div>
+                    <div class="spot-divider"></div>
+                    <div class="spot-item">
+                        <span class="spot-metal">Silver</span>
+                        <span class="spot-symbol">XAG</span>
+                        <span class="spot-price" style="color:#94A3B8;">$29.12</span>
+                        <span class="spot-change up"><i class="bi bi-arrow-up-short"></i>+1.1%</span>
+                    </div>
+                    <div class="spot-divider"></div>
+                    <div class="spot-item">
+                        <span class="spot-metal">Platinum</span>
+                        <span class="spot-symbol">XPT</span>
+                        <span class="spot-price" style="color:#A78BFA;">$978</span>
+                        <span class="spot-change down"><i class="bi bi-arrow-down-short"></i>-0.2%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 col-md-5 d-none d-md-flex align-items-center justify-content-center">
+                <div class="hero-visual">
+                    <div class="hero-coin-ring">
+                        <div class="coin-glow"></div>
+                        <svg viewBox="0 0 200 200" class="hero-svg" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="coinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#F0C060"/>
+                                    <stop offset="50%" stop-color="#D4A843"/>
+                                    <stop offset="100%" stop-color="#8B6914"/>
+                                </linearGradient>
+                                <linearGradient id="coinGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#94A3B8"/>
+                                    <stop offset="100%" stop-color="#4A5568"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- Gold coin -->
+                            <circle cx="100" cy="100" r="80" fill="url(#coinGrad)" opacity="0.95"/>
+                            <circle cx="100" cy="100" r="72" fill="none" stroke="#F0C060" stroke-width="2" opacity="0.6"/>
+                            <circle cx="100" cy="100" r="60" fill="none" stroke="#B8903A" stroke-width="1" opacity="0.4"/>
+                            <!-- S logo -->
+                            <text x="100" y="115" text-anchor="middle" font-family="Inter, sans-serif" font-size="52" font-weight="800" fill="#0A0E17" opacity="0.85">S</text>
+                            <!-- Shine -->
+                            <ellipse cx="75" cy="70" rx="18" ry="10" fill="white" opacity="0.15" transform="rotate(-30 75 70)"/>
+                        </svg>
+                    </div>
+                    <!-- Floating badges -->
+                    <div class="float-badge badge-tl">
+                        <i class="bi bi-shield-check"></i> Verified
+                    </div>
+                    <div class="float-badge badge-br">
+                        <i class="bi bi-lock"></i> Secure
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== FEATURES BAR ===== -->
+    <div class="features-section mb-5">
+        <div class="row g-0">
+            <div class="col-md-3 feature-item border-end-feature">
+                <div class="feature-icon"><i class="bi bi-patch-check"></i></div>
+                <div>
+                    <div class="feature-title">Authenticated Metals</div>
+                    <div class="feature-text">Every listing verified for purity and weight</div>
+                </div>
+            </div>
+            <div class="col-md-3 feature-item border-end-feature">
+                <div class="feature-icon"><i class="bi bi-credit-card"></i></div>
+                <div>
+                    <div class="feature-title">Secure Payments</div>
+                    <div class="feature-text">Protected by Stripe with buyer guarantee</div>
+                </div>
+            </div>
+            <div class="col-md-3 feature-item border-end-feature">
+                <div class="feature-icon"><i class="bi bi-truck"></i></div>
+                <div>
+                    <div class="feature-title">Insured Shipping</div>
+                    <div class="feature-text">Full coverage on every delivery</div>
+                </div>
+            </div>
+            <div class="col-md-3 feature-item">
+                <div class="feature-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                <div>
+                    <div class="feature-title">Live Spot Prices</div>
+                    <div class="feature-text">Real-time market data on all metals</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== LISTINGS SECTION ===== -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="section-title">Latest Listings</h2>
+        <a href="{{ url_for('marketplace') }}" class="view-more">
+            View All <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+
+    <div class="row g-3">
+        {% if listings %}
+            {% for listing in listings %}
+            <div class="col-xl-3 col-lg-4 col-md-6">
+                <div class="product-card h-100">
+                    <!-- Image -->
+                    <a href="{{ url_for('listing_details', listing_id=listing.id) }}" class="card-img-wrapper">
+                        {% if listing.images %}
+                            <img src="{{ url_for('static', filename='uploads/' + listing.images[0].filename) }}"
+                                 class="card-img-top"
+                                 alt="{{ listing.name }}">
+                            {% if listing.images|length > 1 %}
+                                <span class="image-count">+{{ listing.images|length - 1 }}</span>
+                            {% endif %}
+                        {% else %}
+                            <div class="placeholder-image">
+                                <i class="bi bi-image"></i>
+                            </div>
+                        {% endif %}
+                        <!-- Metal badge overlay -->
+                        <span class="metal-badge badge bg-{{ listing.category|lower }}">{{ listing.category|title }}</span>
+                    </a>
+
+                    <div class="card-body" style="padding:16px;">
+                        <div class="product-title mb-1">
+                            <a href="{{ url_for('listing_details', listing_id=listing.id) }}" style="color:var(--text-primary);text-decoration:none;">
+                                {{ listing.name }}
+                            </a>
+                        </div>
+                        <p class="product-description mb-2">
+                            {{ listing.description|truncate_description }}
+                        </p>
+                        <div class="d-flex align-items-center gap-2 mb-3" style="font-size:12px;color:var(--text-muted);">
+                            <i class="bi bi-rulers"></i> {{ listing.weight }}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="price">${{ "%.2f"|format(listing.price) }}</div>
+                            {% if current_user.is_authenticated %}
+                                {% if current_user.active_role == 'buyer' %}
+                                    <form action="{{ url_for('add_to_cart', listing_id=listing.id) }}" method="POST"
+                                          style="margin:0;" onclick="event.stopPropagation()">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-primary btn-sm" style="font-size:12px;padding:6px 14px;">
+                                            <i class="bi bi-bag-plus me-1"></i>Add
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span style="font-size:11px;color:var(--text-muted);">Seller mode</span>
+                                {% endif %}
+                            {% else %}
+                                <a href="{{ url_for('signin') }}" class="btn btn-outline-primary btn-sm" style="font-size:12px;">
+                                    Sign in
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="card-footer" style="padding:10px 16px;">
+                        <small style="color:var(--text-muted);font-size:12px;">
+                            <i class="bi bi-person me-1"></i>{{ listing.seller.first_name }}
+                            <span class="ms-2"><i class="bi bi-calendar3 me-1"></i>{{ listing.created_at.strftime('%b %d, %Y') }}</span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Description modal -->
+            {% if listing.description|length > 100 %}
+            <div class="modal fade" id="desc-{{ listing.id }}" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">{{ listing.name }}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body" style="color:var(--text-secondary);font-size:14px;">
+                            {{ listing.description }}
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                            <a href="{{ url_for('listing_details', listing_id=listing.id) }}" class="btn btn-primary btn-sm">View Listing</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+
+        {% else %}
+            <div class="col-12">
+                <div class="empty-state">
+                    <div class="empty-icon"><i class="bi bi-gem"></i></div>
+                    <h5>No listings yet</h5>
+                    <p>Be the first to list a precious metal on Stackex.</p>
+                    {% if current_user.is_authenticated and current_user.active_role == 'seller' %}
+                        <a href="{{ url_for('new_listing') }}" class="btn btn-primary mt-2">Create Listing</a>
+                    {% else %}
+                        <a href="{{ url_for('marketplace') }}" class="btn btn-outline-primary mt-2">Browse Marketplace</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<style>
+/* ---- Hero Badge ---- */
+.hero-badge {
+    background: var(--gold-dim);
+    border: 1px solid rgba(212,168,67,0.25);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 500;
+}
+
+/* ---- Spot Ticker ---- */
+.spot-ticker {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    width: fit-content;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.spot-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+.spot-metal { font-weight: 600; color: var(--text-primary); }
+.spot-symbol { color: var(--text-muted); font-size: 11px; }
+.spot-price { font-weight: 700; font-size: 14px; }
+.spot-change { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 1px 5px; }
+.spot-change.up { color: var(--success); background: rgba(34,197,94,0.1); }
+.spot-change.down { color: var(--danger); background: rgba(239,68,68,0.1); }
+.spot-divider { width: 1px; height: 24px; background: var(--border-light); }
+
+/* ---- Hero Visual ---- */
+.hero-visual {
+    position: relative;
+    width: 300px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.hero-coin-ring {
+    position: relative;
+    width: 260px;
+    height: 260px;
+    animation: floatCoin 4s ease-in-out infinite;
+}
+.hero-svg { width: 100%; height: 100%; filter: drop-shadow(0 20px 40px rgba(212,168,67,0.35)); }
+.coin-glow {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(212,168,67,0.2) 0%, transparent 70%);
+    animation: pulseGlow 3s ease-in-out infinite;
+}
+@keyframes floatCoin {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-12px) rotate(1deg); }
+}
+@keyframes pulseGlow {
+    0%, 100% { opacity: 0.5; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.1); }
+}
+.float-badge {
+    position: absolute;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-light);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gold);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+.badge-tl { top: 30px; left: -10px; animation: floatBadge1 3s ease-in-out infinite; }
+.badge-br { bottom: 30px; right: -10px; animation: floatBadge2 3s ease-in-out infinite; }
+@keyframes floatBadge1 {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+@keyframes floatBadge2 {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+}
+
+/* ---- Features ---- */
+.features-section {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+}
+.feature-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 28px;
+}
+.border-end-feature {
+    border-right: 1px solid var(--border);
+}
+.feature-icon {
+    width: 44px; height: 44px; flex-shrink: 0;
+    border-radius: var(--radius);
+    background: var(--gold-dim);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold);
+    font-size: 20px;
+}
+.feature-title { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+.feature-text { font-size: 12px; color: var(--text-muted); }
+
+/* ---- Product card ---- */
+.product-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: all 0.25s ease;
+    display: flex;
+    flex-direction: column;
+}
+.product-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(212,168,67,0.4);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 20px rgba(212,168,67,0.15);
+}
+.product-card .card-footer {
+    margin-top: auto;
+}
+
+/* Metal category badge on image */
+.metal-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+/* ---- Empty State ---- */
+.empty-state {
+    text-align: center;
+    padding: 60px 40px;
+    background: var(--bg-surface);
+    border: 1px dashed var(--border-light);
+    border-radius: var(--radius-lg);
+}
+.empty-icon {
+    font-size: 48px;
+    color: var(--gold);
+    opacity: 0.4;
+    margin-bottom: 16px;
+}
+.empty-state h5 { color: var(--text-primary); font-weight: 600; margin-bottom: 8px; }
+.empty-state p { color: var(--text-muted); font-size: 14px; }
+
+/* Responsive features bar */
+@media (max-width: 768px) {
+    .feature-item { padding: 20px; }
+    .border-end-feature { border-right: none; border-bottom: 1px solid var(--border); }
+    .spot-ticker { flex-wrap: wrap; gap: 8px; }
+    .hero-visual { width: 220px; height: 220px; }
+    .hero-coin-ring { width: 190px; height: 190px; }
+}
+</style>
+{% endblock %}

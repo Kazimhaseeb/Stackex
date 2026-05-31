@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% block title %}{{ listing.name }} — Stackex{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('list_listings') }}">Marketplace</a></li>
+            <li class="breadcrumb-item active">{{ listing.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+
+        <!-- ===== LEFT COL — IMAGE GALLERY ===== -->
+        <div class="col-lg-7">
+            {% if listing.images %}
+            <div class="detail-gallery">
+                <!-- Main Image -->
+                <div class="main-img-box" id="mainImgBox" onclick="openLightbox(document.getElementById('mainImg').src)">
+                    <img src="{{ url_for('uploaded_file', filename=listing.images[0].filename) }}"
+                         alt="{{ listing.name }}"
+                         class="main-img"
+                         id="mainImg">
+                    <div class="img-zoom-hint"><i class="bi bi-zoom-in"></i> Click to enlarge</div>
+                </div>
+
+                <!-- Thumbnails -->
+                {% if listing.images|length > 1 %}
+                <div class="thumb-strip mt-3">
+                    {% for image in listing.images %}
+                    <div class="thumb-item {{ 'active' if loop.index0 == 0 }}"
+                         onclick="switchImage(this, '{{ url_for('uploaded_file', filename=image.filename) }}')">
+                        <img src="{{ url_for('uploaded_file', filename=image.filename) }}"
+                             alt="{{ listing.name }} {{ loop.index }}">
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="main-img-box no-image">
+                <i class="bi bi-image" style="font-size:64px;color:var(--text-muted);opacity:0.4;"></i>
+                <p style="color:var(--text-muted);font-size:14px;margin-top:12px;">No images available</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- ===== RIGHT COL — INFO ===== -->
+        <div class="col-lg-5">
+            <div class="detail-info">
+
+                <!-- Category + Status badges -->
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="badge bg-{{ listing.category|lower }}" style="font-size:12px;padding:5px 12px;">
+                        {{ listing.category|title }}
+                    </span>
+                    {% if listing.status == 'available' %}
+                        <span class="badge bg-success">Available</span>
+                    {% else %}
+                        <span class="badge bg-secondary">{{ listing.status|title }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Title -->
+                <h1 class="detail-title">{{ listing.name }}</h1>
+
+                <!-- Price block -->
+                <div class="price-block mb-4">
+                    <div class="price-label">Asking Price</div>
+                    <div class="price-value">${{ "%.2f"|format(listing.price) }}</div>
+                    <div class="price-sub">Price per unit · includes seller handling</div>
+                </div>
+
+                <!-- Details table -->
+                <div class="detail-table mb-4">
+                    <div class="detail-row">
+                        <div class="detail-key"><i class="bi bi-rulers me-2"></i>Weight</div>
+                        <div class="detail-val">{{ listing.weight }}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-key"><i class="bi bi-gem me-2"></i>Metal Type</div>
+                        <div class="detail-val">{{ listing.category|title }}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-key"><i class="bi bi-tag me-2"></i>Status</div>
+                        <div class="detail-val">{{ listing.status|title }}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-key"><i class="bi bi-calendar3 me-2"></i>Listed</div>
+                        <div class="detail-val">{{ listing.created_at.strftime('%B %d, %Y') }}</div>
+                    </div>
+                </div>
+
+                <!-- Description -->
+                {% if listing.description %}
+                <div class="detail-desc mb-4">
+                    <div class="detail-desc-label">Description</div>
+                    <p class="detail-desc-text">{{ listing.description }}</p>
+                </div>
+                {% endif %}
+
+                <!-- Seller card -->
+                <div class="seller-card mb-4">
+                    <div class="seller-avatar">
+                        {{ listing.seller.first_name[0] }}{{ listing.seller.last_name[0] if listing.seller.last_name else '' }}
+                    </div>
+                    <div>
+                        <div style="font-weight:600;color:var(--text-primary);font-size:14px;">
+                            {{ listing.seller.first_name }} {{ listing.seller.last_name }}
+                        </div>
+                        <div style="font-size:12px;color:var(--text-muted);">Verified Seller</div>
+                    </div>
+                    <div class="ms-auto">
+                        <span class="badge" style="background:rgba(34,197,94,0.1);color:var(--success);border:1px solid rgba(34,197,94,0.2);font-size:10px;">
+                            <i class="bi bi-patch-check me-1"></i>Trusted
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex flex-column gap-2">
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.active_role == 'buyer' %}
+                            <form action="{{ url_for('add_to_cart', listing_id=listing.id) }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-primary w-100" style="height:48px;font-size:15px;font-weight:600;">
+                                    <i class="bi bi-bag-plus me-2"></i>Add to Cart
+                                </button>
+                            </form>
+                        {% else %}
+                            <div class="alert alert-info mb-0" style="font-size:13px;">
+                                <i class="bi bi-info-circle me-2"></i>Switch to buyer mode to purchase this listing.
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <a href="{{ url_for('signin') }}" class="btn btn-primary w-100" style="height:48px;font-size:15px;font-weight:600;">
+                            <i class="bi bi-person me-2"></i>Sign in to Buy
+                        </a>
+                    {% endif %}
+
+                    <a href="{{ url_for('list_listings') }}" class="btn btn-outline-secondary w-100" style="height:44px;">
+                        <i class="bi bi-arrow-left me-2"></i>Back to Marketplace
+                    </a>
+                </div>
+
+                <!-- Trust badges -->
+                <div class="trust-row mt-4">
+                    <div class="trust-item"><i class="bi bi-shield-check"></i> Verified Metal</div>
+                    <div class="trust-item"><i class="bi bi-lock"></i> Secure Checkout</div>
+                    <div class="trust-item"><i class="bi bi-truck"></i> Insured Ship</div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ===== LIGHTBOX ===== -->
+<div class="lightbox-overlay" id="lightboxOverlay" onclick="closeLightbox()">
+    <button class="lightbox-close" onclick="closeLightbox()"><i class="bi bi-x-lg"></i></button>
+    <img id="lightboxImg" class="lightbox-img" src="" alt="" onclick="event.stopPropagation()">
+</div>
+
+<style>
+/* ---- Gallery ---- */
+.detail-gallery {}
+.main-img-box {
+    aspect-ratio: 4/3;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    cursor: zoom-in;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+.main-img-box.no-image {
+    flex-direction: column;
+    cursor: default;
+    border: 1px dashed var(--border-light);
+}
+.main-img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    transition: transform 0.3s ease;
+}
+.main-img-box:hover .main-img { transform: scale(1.03); }
+.img-zoom-hint {
+    position: absolute;
+    bottom: 12px; right: 12px;
+    background: rgba(0,0,0,0.5);
+    color: #fff;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    backdrop-filter: blur(4px);
+}
+.main-img-box:hover .img-zoom-hint { opacity: 1; }
+
+.thumb-strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+.thumb-item {
+    width: 80px; height: 80px;
+    flex-shrink: 0;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 2px solid transparent;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: all 0.2s;
+}
+.thumb-item:hover, .thumb-item.active {
+    opacity: 1;
+    border-color: var(--gold);
+}
+.thumb-item img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- Detail Info ---- */
+.detail-info {}
+.detail-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.2;
+    margin-bottom: 20px;
+}
+
+/* ---- Price Block ---- */
+.price-block {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    border-left: 3px solid var(--gold);
+}
+.price-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+.price-value { font-size: 36px; font-weight: 800; color: var(--gold); line-height: 1; }
+.price-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+/* ---- Details Table ---- */
+.detail-table {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+.detail-row {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-key {
+    width: 130px;
+    flex-shrink: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+}
+.detail-key i { color: var(--gold); }
+.detail-val { color: var(--text-primary); font-weight: 500; }
+
+/* ---- Description ---- */
+.detail-desc {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+}
+.detail-desc-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+.detail-desc-text { color: var(--text-secondary); font-size: 14px; line-height: 1.7; margin: 0; }
+
+/* ---- Seller Card ---- */
+.seller-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+}
+.seller-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: var(--gold-dim);
+    border: 2px solid rgba(212,168,67,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: var(--gold);
+    flex-shrink: 0;
+}
+
+/* ---- Trust Row ---- */
+.trust-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.trust-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+.trust-item i { color: var(--gold); }
+
+/* ---- Lightbox ---- */
+.lightbox-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+}
+.lightbox-overlay.open { display: flex; }
+.lightbox-img {
+    max-width: 92vw;
+    max-height: 88vh;
+    object-fit: contain;
+    border-radius: var(--radius);
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+}
+.lightbox-close {
+    position: absolute;
+    top: 20px; right: 24px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    font-size: 18px;
+    border-radius: 50%;
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.lightbox-close:hover { background: rgba(255,255,255,0.2); }
+
+@media (max-width: 768px) {
+    .detail-title { font-size: 20px; }
+    .price-value { font-size: 28px; }
+    .thumb-item { width: 60px; height: 60px; }
+}
+</style>
+
+<script>
+function switchImage(thumb, url) {
+    document.getElementById('mainImg').src = url;
+    document.querySelectorAll('.thumb-item').forEach(t => t.classList.remove('active'));
+    thumb.classList.add('active');
+}
+
+function openLightbox(url) {
+    document.getElementById('lightboxImg').src = url;
+    document.getElementById('lightboxOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+    document.getElementById('lightboxOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeLightbox();
+});
+</script>
+{% endblock %}

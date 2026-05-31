@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <h2 class="mb-4">{{ 'Edit' if listing else 'Create New' }} Listing</h2>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" 
+                  action="{{ url_for('edit_listing', listing_id=listing.id) if listing else url_for('new_listing') }}"
+                  enctype="multipart/form-data"
+                  class="needs-validation" 
+                  novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                <!-- Image Upload Section -->
+                <div class="mb-4">
+                    <label class="form-label">Product Images</label>
+                    <div class="image-upload-container">
+                        <div id="imagePreviewGrid" class="image-preview-grid mb-3">
+                            {% if listing and listing.images %}
+                                {% for image in listing.images %}
+                                <div class="image-preview">
+                                    <img src="{{ url_for('uploaded_file', filename=image.filename) }}" alt="Product image">
+                                    <button type="button" class="remove-image" onclick="removeImage(this)">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('imageInput').click()">
+                                <i class="bi bi-plus-lg me-2"></i>Add Images
+                            </button>
+                            <small class="text-muted">Up to 5 images (PNG, JPG, JPEG)</small>
+                        </div>
+                        <input type="file" 
+                               id="imageInput" 
+                               name="images[]" 
+                               accept="image/png,image/jpeg,image/jpg" 
+                               multiple 
+                               class="d-none"
+                               onchange="handleImageUpload(this)">
+                    </div>
+                </div>
+
+                <!-- Existing form fields -->
+                <div class="mb-3">
+                    <label for="name" class="form-label">Product Name*</label>
+                    <input type="text" 
+                           class="form-control" 
+                           id="name" 
+                           name="name" 
+                           maxlength="50" 
+                           value="{{ listing.name if listing else '' }}"
+                           required>
+                    <div class="form-text">Maximum 50 characters</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea class="form-control" 
+                            id="description" 
+                            name="description" 
+                            maxlength="300"
+                            rows="4">{{ listing.description if listing else '' }}</textarea>
+                    <div class="form-text">Maximum 300 characters</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="weight" class="form-label">Weight*</label>
+                    <div class="input-group">
+                        <input type="number" 
+                               class="form-control" 
+                               id="weight" 
+                               name="weight"
+                               step="0.001"
+                               min="0"
+                               value="{{ listing.weight.rstrip('gtozkKG ') if listing and listing.weight else '' }}"
+                               placeholder="0.000"
+                               onchange="calculatePrice()"
+                               required>
+                        <select class="form-select" 
+                                style="max-width: 120px;" 
+                                id="weight_unit" 
+                                name="weight_unit"
+                                onchange="calculatePrice()">
+                            <option value="ozt">Troy oz (ozt)</option>
+                            <option value="g">Grams (g)</option>
+                            <option value="kg">Kilograms (kg)</option>
+                        </select>
+                    </div>
+                    <div class="form-text">Enter weight in selected unit</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="category" class="form-label">Metal Type*</label>
+                    <select class="form-select" 
+                            id="category" 
+                            name="category" 
+                            onchange="calculatePrice()" 
+                            required>
+                        <option value="gold" data-spot-price="2000">Gold ($2,000/ozt)</option>
+                        <option value="silver" data-spot-price="23">Silver ($23/ozt)</option>
+                        <option value="platinum" data-spot-price="950">Platinum ($950/ozt)</option>
+                        <option value="palladium" data-spot-price="1000">Palladium ($1,000/ozt)</option>
+                    </select>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="price" class="form-label">Price*</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" 
+                               class="form-control" 
+                               id="price" 
+                               name="price" 
+                               step="0.01" 
+                               min="0" 
+                               value="{{ "%.2f"|format(listing.price) if listing else '' }}"
+                               required>
+                    </div>
+                    <div class="form-text">Calculated based on weight and current spot price</div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        {{ 'Update' if listing else 'Create' }} Listing
+                    </button>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.image-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 1rem;
+}
+
+.image-preview {
+    position: relative;
+    aspect-ratio: 1;
+    background: #f8f9fa;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.image-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.remove-image {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #dc3545;
+    padding: 0;
+    font-size: 1rem;
+}
+
+.remove-image:hover {
+    background: white;
+    color: #bb2d3b;
+}
+</style>
+
+<script>
+    // Existing price calculation code
+    const conversionRates = {
+        'ozt': 1,
+        'g': 0.03215074656863,
+        'kg': 32.15074656863
+    };
+    
+    function calculatePrice() {
+        const weight = parseFloat(document.getElementById('weight').value) || 0;
+        const unit = document.getElementById('weight_unit').value;
+        const metalSelect = document.getElementById('category');
+        const spotPrice = parseFloat(metalSelect.options[metalSelect.selectedIndex].dataset.spotPrice);
+        
+        const weightInOzt = weight * conversionRates[unit];
+        const price = weightInOzt * spotPrice;
+        
+        document.getElementById('price').value = price.toFixed(2);
+    }
+    
+    // Image handling code
+    function handleImageUpload(input) {
+        const maxImages = 5;
+        const previewGrid = document.getElementById('imagePreviewGrid');
+        const currentImages = previewGrid.children.length;
+        const files = input.files;
+
+        if (currentImages + files.length > maxImages) {
+            alert(`You can only upload up to ${maxImages} images.`);
+            input.value = '';
+            return;
+        }
+
+        Array.from(files).forEach(file => {
+            if (file.size > 5 * 1024 * 1024) {
+                alert('Each image must be less than 5MB');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.createElement('div');
+                preview.className = 'image-preview';
+                preview.innerHTML = `
+                    <img src="${e.target.result}" alt="Preview">
+                    <button type="button" class="remove-image" onclick="removeImage(this)">
+                        <i class="bi bi-x"></i>
+                    </button>
+                `;
+                previewGrid.appendChild(preview);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function removeImage(button) {
+        const preview = button.closest('.image-preview');
+        preview.remove();
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        if (document.getElementById('weight').value) {
+            calculatePrice();
+        }
+    });
+</script>
+{% endblock %}

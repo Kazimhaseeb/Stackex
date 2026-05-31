@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}Reviews for {{ user.first_name }} — Stackex{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+
+    <!-- Back to Profile Link / Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb" class="mb-2">
+                <ol class="breadcrumb" style="margin-bottom:0;">
+                    <li class="breadcrumb-item"><a href="{{ url_for('marketplace') }}">Marketplace</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Reviews</li>
+                </ol>
+            </nav>
+            <h1 class="page-title mb-1">Reviews for {{ user.first_name }} {{ user.last_name }}</h1>
+            <div style="font-size:13px;color:var(--text-muted);">
+                Role: <span class="role-badge">{{ user.role|title }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- ===== SELLER REVIEWS ===== -->
+        {% if user.role in ['seller', 'both'] %}
+        <div class="col-lg-6">
+            <div class="review-section-card">
+                <div class="review-section-header">
+                    <i class="bi bi-shop me-2 text-gold"></i>Seller Reviews
+                </div>
+                <div class="p-4">
+                    <!-- Seller Rating Summary Card -->
+                    <div class="rating-summary-card mb-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rating-score">
+                                <span class="score-num">{{ "%.1f"|format(user.get_average_rating('seller')) }}</span>
+                                <span class="score-max">/5</span>
+                            </div>
+                            <div>
+                                <div class="stars text-gold mb-1">
+                                    {% set rating_int = user.get_average_rating('seller')|int %}
+                                    {% for i in range(5) %}
+                                        <i class="bi bi-star{{ '-fill' if i < rating_int else '' }}"></i>
+                                    {% endfor %}
+                                </div>
+                                <div class="review-count">{{ user.get_review_count('seller') }} Seller Reviews</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reviews List -->
+                    <div class="review-list">
+                        {% for review in seller_reviews %}
+                        <div class="review-item mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="reviewer-info">
+                                    <div class="reviewer-avatar">{{ review.reviewer.first_name[0] }}</div>
+                                    <span class="reviewer-name">{{ review.reviewer.first_name }}</span>
+                                </div>
+                                <div class="review-rating text-gold">
+                                    {% for i in range(5) %}
+                                        <i class="bi bi-star{{ '-fill' if i < review.rating else '' }}" style="font-size:12px;"></i>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% if review.comment %}
+                            <p class="review-comment">{{ review.comment }}</p>
+                            {% endif %}
+                            <div class="review-date"><i class="bi bi-calendar3 me-1"></i>{{ review.created_at.strftime('%b %d, %Y') }}</div>
+                        </div>
+                        {% else %}
+                        <div class="empty-reviews text-center py-4">
+                            <i class="bi bi-chat-left-text" style="font-size:24px;color:var(--text-muted);opacity:0.5;"></i>
+                            <p class="mt-2 mb-0" style="font-size:13px;color:var(--text-muted);">No seller reviews yet.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ===== BUYER REVIEWS ===== -->
+        {% if user.role in ['buyer', 'both'] %}
+        <div class="col-lg-6">
+            <div class="review-section-card">
+                <div class="review-section-header">
+                    <i class="bi bi-bag me-2 text-gold"></i>Buyer Reviews
+                </div>
+                <div class="p-4">
+                    <!-- Buyer Rating Summary Card -->
+                    <div class="rating-summary-card mb-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="rating-score">
+                                <span class="score-num">{{ "%.1f"|format(user.get_average_rating('buyer')) }}</span>
+                                <span class="score-max">/5</span>
+                            </div>
+                            <div>
+                                <div class="stars text-gold mb-1">
+                                    {% set rating_int = user.get_average_rating('buyer')|int %}
+                                    {% for i in range(5) %}
+                                        <i class="bi bi-star{{ '-fill' if i < rating_int else '' }}"></i>
+                                    {% endfor %}
+                                </div>
+                                <div class="review-count">{{ user.get_review_count('buyer') }} Buyer Reviews</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reviews List -->
+                    <div class="review-list">
+                        {% for review in buyer_reviews %}
+                        <div class="review-item mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="reviewer-info">
+                                    <div class="reviewer-avatar" style="background:rgba(148,163,184,0.15);color:#94A3B8;">{{ review.reviewer.first_name[0] }}</div>
+                                    <span class="reviewer-name">{{ review.reviewer.first_name }}</span>
+                                </div>
+                                <div class="review-rating text-gold">
+                                    {% for i in range(5) %}
+                                        <i class="bi bi-star{{ '-fill' if i < review.rating else '' }}" style="font-size:12px;"></i>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% if review.comment %}
+                            <p class="review-comment">{{ review.comment }}</p>
+                            {% endif %}
+                            <div class="review-date"><i class="bi bi-calendar3 me-1"></i>{{ review.created_at.strftime('%b %d, %Y') }}</div>
+                        </div>
+                        {% else %}
+                        <div class="empty-reviews text-center py-4">
+                            <i class="bi bi-chat-left-text" style="font-size:24px;color:var(--text-muted);opacity:0.5;"></i>
+                            <p class="mt-2 mb-0" style="font-size:13px;color:var(--text-muted);">No buyer reviews yet.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+/* Review Section Card */
+.review-section-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    height: 100%;
+}
+.review-section-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+/* Rating Summary Card */
+.rating-summary-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+}
+.rating-score {
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+}
+.score-num {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--gold);
+    line-height: 1;
+}
+.score-max {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+.review-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+/* Review Items */
+.review-item {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    transition: border-color var(--transition);
+}
+.review-item:hover {
+    border-color: rgba(212,168,67,0.3);
+}
+.reviewer-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.reviewer-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--gold-dim);
+    border: 1px solid rgba(212,168,67,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--gold);
+}
+.reviewer-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.review-comment {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 10px 0 6px 0;
+    line-height: 1.5;
+}
+.review-date {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+}
+
+/* Badges */
+.role-badge {
+    background: var(--gold-dim);
+    color: var(--gold);
+    border: 1px solid rgba(212,168,67,0.3);
+    border-radius: 12px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-block;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,139 @@
+<!-- templates/create_review.html -->
+{% extends "base.html" %}
+{% block title %}Write a Review — Stackex{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5" style="max-width: 600px;">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('orders') }}">Orders</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('order_detail', order_id=order.id) }}">Order #{{ order.id }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Write Review</li>
+        </ol>
+    </nav>
+
+    <div class="card">
+        <div class="card-header">
+            <i class="bi bi-star-fill me-2 text-gold"></i>Write a Review
+        </div>
+        <div class="card-body" style="padding: 24px;">
+            <div class="mb-4 text-center">
+                <div style="font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px;">Transaction Review</div>
+                <h5 class="card-title mb-0" style="font-weight: 700; color: var(--text-primary);">Order #{{ order.id }}</h5>
+                <div style="font-size: 13px; color: var(--text-secondary); margin-top: 6px;">
+                    Reviewing <strong>{{ order.seller.first_name }}</strong> (as Seller)
+                </div>
+            </div>
+
+            <form method="POST" class="needs-validation" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                <!-- Rating Stars -->
+                <div class="mb-4 text-center">
+                    <label class="form-label d-block mb-3" style="font-weight: 600; color: var(--text-primary);">Rate your experience</label>
+                    <div class="d-inline-flex gap-2 rating-select-group">
+                        {% for i in range(1, 6) %}
+                        <label class="rating-label">
+                            <input type="radio" name="rating" value="{{ i }}" required class="rating-radio d-none">
+                            <div class="rating-star-btn">
+                                <i class="bi bi-star"></i>
+                                <span class="rating-num-label">{{ i }}</span>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <div class="invalid-feedback">Please select a rating score.</div>
+                </div>
+
+                <!-- Comment Input -->
+                <div class="mb-4">
+                    <label for="comment" class="form-label">Review Comment (Optional)</label>
+                    <textarea id="comment" name="comment" rows="4" class="form-control" 
+                              placeholder="Share details about the metal quality, communication, delivery speed..." 
+                              maxlength="300" style="resize: none;"></textarea>
+                    <div class="form-text" style="font-size:11px;color:var(--text-muted);">Maximum 300 characters</div>
+                </div>
+
+                <!-- Actions -->
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary" style="height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+                        <i class="bi bi-check-circle"></i> Submit Review
+                    </button>
+                    <a href="{{ url_for('order_detail', order_id=order.id) }}" class="btn btn-outline-secondary" style="height:44px; display:inline-flex; align-items:center; justify-content:center;">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.rating-select-group {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 10px 16px;
+}
+.rating-label {
+    cursor: pointer;
+}
+.rating-star-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 52px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-light);
+    background: var(--bg-base);
+    color: var(--text-muted);
+    font-weight: 700;
+    transition: all var(--transition);
+}
+.rating-star-btn i {
+    font-size: 18px;
+    margin-bottom: 2px;
+    color: var(--text-muted);
+    transition: color var(--transition);
+}
+.rating-num-label {
+    font-size: 11px;
+}
+.rating-radio:checked + .rating-star-btn {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+    color: var(--gold-light);
+}
+.rating-radio:checked + .rating-star-btn i {
+    color: var(--gold);
+}
+.rating-star-btn:hover {
+    border-color: rgba(212,168,67,0.5);
+    color: var(--text-primary);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const radios = document.querySelectorAll('.rating-radio');
+    radios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            radios.forEach(r => {
+                const starBtn = r.nextElementSibling;
+                const icon = starBtn.querySelector('i');
+                if (parseInt(r.value) <= parseInt(this.value)) {
+                    icon.className = 'bi bi-star-fill';
+                    starBtn.style.color = 'var(--gold-light)';
+                } else {
+                    icon.className = 'bi bi-star';
+                    starBtn.style.color = 'var(--text-muted)';
+                }
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

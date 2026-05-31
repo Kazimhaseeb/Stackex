@@ -1,0 +1,309 @@
+<!-- templates/order_detail.html -->
+{% extends "base.html" %}
+{% block title %}Order #{{ order.id }} — Stackex{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('orders') }}">Orders</a></li>
+            <li class="breadcrumb-item active">Order #{{ order.id }}</li>
+        </ol>
+    </nav>
+
+    <!-- Order Header Banner -->
+    <div class="order-header-banner mb-4">
+        <div>
+            <div style="font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px;">Order</div>
+            <h1 class="page-title mb-1">#{{ order.id }}</h1>
+            <div style="font-size:13px;color:var(--text-muted);">Placed on {{ order.created_at.strftime('%B %d, %Y at %H:%M') }}</div>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            {% if order.status == 'completed' %}
+                <span class="badge bg-success" style="font-size:14px;padding:8px 16px;"><i class="bi bi-check2-circle me-1"></i>Completed</span>
+            {% elif order.status == 'pending' %}
+                <span class="badge bg-warning" style="font-size:14px;padding:8px 16px;"><i class="bi bi-clock me-1"></i>Pending</span>
+            {% elif order.status == 'cancelled' %}
+                <span class="badge bg-danger" style="font-size:14px;padding:8px 16px;"><i class="bi bi-x-circle me-1"></i>Cancelled</span>
+            {% else %}
+                <span class="badge bg-info" style="font-size:14px;padding:8px 16px;">{{ order.status|title }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- ===== LEFT COLUMN ===== -->
+        <div class="col-lg-8">
+
+            <!-- Buyer & Seller -->
+            <div class="od-card mb-4">
+                <div class="od-card-header"><i class="bi bi-people me-2 text-gold"></i>Parties</div>
+                <div class="row g-0">
+                    <div class="col-md-6 od-party-col">
+                        <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">Buyer</div>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="party-avatar">{{ order.buyer.first_name[0] }}{{ order.buyer.last_name[0] }}</div>
+                            <div>
+                                <div style="font-weight:600;color:var(--text-primary);">{{ order.buyer.first_name }} {{ order.buyer.last_name }}</div>
+                                <div style="font-size:12px;color:var(--text-muted);">{{ order.buyer.email }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 od-party-col" style="border-left:1px solid var(--border);">
+                        <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;">Seller</div>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="party-avatar" style="background:rgba(148,163,184,0.15);color:#94A3B8;border-color:rgba(148,163,184,0.3);">{{ order.seller.first_name[0] }}{{ order.seller.last_name[0] }}</div>
+                            <div>
+                                <div style="font-weight:600;color:var(--text-primary);">{{ order.seller.first_name }} {{ order.seller.last_name }}</div>
+                                <div style="font-size:12px;color:var(--text-muted);">{{ order.seller.email }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Items -->
+            <div class="od-card mb-4">
+                <div class="od-card-header" data-bs-toggle="collapse" href="#itemsCollapse" role="button" aria-expanded="true" style="cursor:pointer;">
+                    <span><i class="bi bi-box me-2 text-gold"></i>Order Items</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="collapse show" id="itemsCollapse">
+                    {% for transaction in order.transactions %}
+                    <div class="od-item-row {{ '' if loop.last else 'border-bottom' }}">
+                        <div class="od-item-info">
+                            <div style="font-weight:600;color:var(--text-primary);margin-bottom:4px;">{{ transaction.listing.name }}</div>
+                            <div style="font-size:12px;color:var(--text-muted);">{{ transaction.listing.description[:80] }}{% if transaction.listing.description|length > 80 %}…{% endif %}</div>
+                            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;"><i class="bi bi-rulers me-1"></i>{{ transaction.listing.weight }}</div>
+                        </div>
+                        <div class="od-item-price">
+                            <div style="color:var(--text-muted);font-size:11px;">{{ transaction.quantity }} × ${{ "%.2f"|format(transaction.price_at_time) }}</div>
+                            <div style="font-weight:700;color:var(--gold);font-size:16px;">${{ "%.2f"|format(transaction.price_at_time * transaction.quantity) }}</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Status History -->
+            <div class="od-card mb-4">
+                <div class="od-card-header" data-bs-toggle="collapse" href="#historyCollapse" role="button" aria-expanded="true" style="cursor:pointer;">
+                    <span><i class="bi bi-clock-history me-2 text-gold"></i>Status History</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="collapse show" id="historyCollapse">
+                    <div style="padding:20px;">
+                        {% for status in order.status_history %}
+                        <div class="timeline-item {{ '' if loop.last else 'mb-3' }}">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-line" {% if loop.last %}style="display:none"{% endif %}></div>
+                            <div class="timeline-body">
+                                <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">{{ status.timestamp.strftime('%b %d, %Y · %H:%M') }}</div>
+                                <span class="badge bg-info">{{ status.status|title }}</span>
+                                {% if status.comment %}<p style="font-size:13px;color:var(--text-secondary);margin-top:6px;margin-bottom:0;">{{ status.comment }}</p>{% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shipping Info -->
+            <div class="od-card mb-4">
+                <div class="od-card-header" data-bs-toggle="collapse" href="#shippingCollapse" role="button" aria-expanded="true" style="cursor:pointer;">
+                    <span><i class="bi bi-truck me-2 text-gold"></i>Shipping Information</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="collapse show" id="shippingCollapse">
+                    <div class="od-info-grid">
+                        <div class="od-info-row"><span class="od-info-key">Name</span><span class="od-info-val">{{ order.shipping_address.full_name }}</span></div>
+                        <div class="od-info-row"><span class="od-info-key">Address</span><span class="od-info-val">{{ order.shipping_address.street }}</span></div>
+                        <div class="od-info-row"><span class="od-info-key">City / State</span><span class="od-info-val">{{ order.shipping_address.city }}, {{ order.shipping_address.state }} {{ order.shipping_address.zip }}</span></div>
+                        <div class="od-info-row"><span class="od-info-key">Country</span><span class="od-info-val">{{ order.shipping_address.country }}</span></div>
+                        <div class="od-info-row"><span class="od-info-key">Phone</span><span class="od-info-val">{{ order.shipping_address.phone }}</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Billing Info -->
+            <div class="od-card mb-4">
+                <div class="od-card-header" data-bs-toggle="collapse" href="#billingCollapse" role="button" aria-expanded="false" style="cursor:pointer;">
+                    <span><i class="bi bi-receipt me-2 text-gold"></i>Billing Information</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="collapse" id="billingCollapse">
+                    {% if order.billing_address.same_as_shipping %}
+                    <div style="padding:20px;font-size:13px;color:var(--text-muted);"><i class="bi bi-info-circle me-2"></i>Same as shipping address.</div>
+                    {% else %}
+                    <div class="od-info-grid">
+                        <div class="od-info-row"><span class="od-info-key">Name</span><span class="od-info-val">{{ order.billing_address.full_name }}</span></div>
+                        <div class="od-info-row"><span class="od-info-key">Address</span><span class="od-info-val">{{ order.billing_address.street }}</span></div>
+                        <div class="od-info-row"><span class="od-info-key">City / State</span><span class="od-info-val">{{ order.billing_address.city }}, {{ order.billing_address.state }} {{ order.billing_address.zip }}</span></div>
+                        <div class="od-info-row"><span class="od-info-key">Country</span><span class="od-info-val">{{ order.billing_address.country }}</span></div>
+                        <div class="od-info-row"><span class="od-info-key">Phone</span><span class="od-info-val">{{ order.billing_address.phone }}</span></div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ===== RIGHT SIDEBAR ===== -->
+        <div class="col-lg-4">
+
+            <!-- Order Summary -->
+            <div class="od-card mb-4">
+                <div class="od-card-header"><i class="bi bi-calculator me-2 text-gold"></i>Order Summary</div>
+                <div class="od-summary-body" id="order-summary-content" style="opacity:0.5;">
+                    <div class="od-summary-row"><span>Subtotal</span><span>$<span id="order-product-cost">{{ '%.2f' % (order.total or 0) }}</span></span></div>
+                    <div class="od-summary-row"><span>Shipping</span><span>$<span id="order-shipping-cost">{{ '%.2f' % (order.shipping_fee or 0) }}</span></span></div>
+                    <div class="od-summary-row"><span>Insurance</span><span>$<span id="order-insurance-cost">{{ '%.2f' % (order.insurance_fee or 0) }}</span></span></div>
+                    <div class="od-summary-row"><span>Validation</span><span>$<span id="order-validation-cost">{{ '%.2f' % (order.validation_fee or 0) }}</span></span></div>
+                    <div class="od-summary-total">
+                        <span>Grand Total</span>
+                        <span class="text-gold" id="order-grand-total">
+                            {% set grand = (order.total or 0) + (order.shipping_fee or 0) + (order.insurance_fee or 0) + (order.validation_fee or 0) %}
+                            ${{ '%.2f' % grand }}
+                        </span>
+                    </div>
+                </div>
+                <div id="order-summary-loading" style="display:none;padding:20px;text-align:center;">
+                    <div class="spinner-border" style="width:24px;height:24px;" role="status"><span class="visually-hidden">Loading...</span></div>
+                </div>
+            </div>
+
+            <!-- Validation -->
+            <div class="od-card mb-4">
+                <div class="od-card-header"><i class="bi bi-patch-check me-2 text-gold"></i>Validation</div>
+                <div class="od-info-grid">
+                    <div class="od-info-row"><span class="od-info-key">Type</span><span class="od-info-val">{{ order.validation_type|title }}</span></div>
+                    <div class="od-info-row"><span class="od-info-key">Status</span>
+                        <span class="od-info-val">
+                            {% if order.validation_status == 'completed' %}<span class="badge bg-success">Completed</span>
+                            {% elif order.validation_status == 'pending' %}<span class="badge bg-warning">Pending</span>
+                            {% else %}<span class="badge bg-secondary">{{ order.validation_status|title }}</span>{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seller Actions -->
+            {% if current_user.id == order.seller_id and order.status == 'pending' %}
+            <div class="od-card mb-4">
+                <div class="od-card-header"><i class="bi bi-sliders me-2 text-gold"></i>Actions</div>
+                <div style="padding:16px;">
+                    <form action="{{ url_for('update_order_status', order_id=order.id) }}" method="POST">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label class="form-label">Update Status</label>
+                            <select name="status" class="form-select">
+                                <option value="completed">Mark as Completed</option>
+                                <option value="cancelled">Cancel Order</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Update Status</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Review -->
+            {% if order.status == 'completed' and current_user.can_review(order) %}
+            <div class="od-card">
+                <div class="od-card-header"><i class="bi bi-star me-2 text-gold"></i>Review</div>
+                <div style="padding:16px;">
+                    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">Share your experience with this transaction.</p>
+                    <a href="{{ url_for('create_review', order_id=order.id) }}" class="btn btn-primary w-100">
+                        <i class="bi bi-pencil me-1"></i>Write a Review
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+
+<style>
+.order-header-banner {
+    background: linear-gradient(135deg, #0D1629 0%, #111E35 100%);
+    border: 1px solid var(--border-light); border-radius: var(--radius-lg);
+    padding: 28px 32px; display: flex; align-items: center;
+    justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+
+/* Cards */
+.od-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.od-card-header {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    font-size: 13px; font-weight: 600; color: var(--text-primary);
+    text-transform: uppercase; letter-spacing: 0.6px;
+    display: flex; align-items: center; justify-content: space-between;
+}
+
+/* Parties */
+.od-party-col { padding: 20px; }
+.party-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--gold-dim); border: 2px solid rgba(212,168,67,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: var(--gold); flex-shrink: 0;
+}
+
+/* Items */
+.od-item-row { display: flex; align-items: center; gap: 20px; padding: 16px 20px; border-color: var(--border) !important; }
+.od-item-info { flex: 1; }
+.od-item-price { text-align: right; flex-shrink: 0; }
+
+/* Info grid */
+.od-info-grid {}
+.od-info-row { display: flex; align-items: center; padding: 11px 20px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.od-info-row:last-child { border-bottom: none; }
+.od-info-key { width: 110px; flex-shrink: 0; color: var(--text-muted); }
+.od-info-val { color: var(--text-primary); font-weight: 500; }
+
+/* Summary */
+.od-summary-body { padding: 4px 0; }
+.od-summary-row { display: flex; justify-content: space-between; padding: 10px 20px; font-size: 14px; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+.od-summary-total {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 20px; font-weight: 700; font-size: 16px; color: var(--text-primary);
+}
+
+/* Timeline */
+.timeline-item { position: relative; padding-left: 28px; }
+.timeline-dot {
+    position: absolute; left: 0; top: 4px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--gold); border: 2px solid rgba(212,168,67,0.3);
+}
+.timeline-line {
+    position: absolute; left: 4px; top: 16px; bottom: -12px;
+    width: 2px; background: var(--border-light);
+}
+.timeline-body { padding-bottom: 4px; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('order-summary-loading').style.display = 'block';
+    document.getElementById('order-summary-content').style.opacity = 0.4;
+    fetch(`/order/{{ order.id }}/fees`)
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('order-product-cost').textContent = data.total_product_price.toFixed(2);
+            document.getElementById('order-shipping-cost').textContent = data.total_shipping.toFixed(2);
+            document.getElementById('order-insurance-cost').textContent = data.total_insurance.toFixed(2);
+            document.getElementById('order-validation-cost').textContent = data.total_validation_fee.toFixed(2);
+            document.getElementById('order-grand-total').textContent = '$' + data.grand_total.toFixed(2);
+        })
+        .finally(() => {
+            document.getElementById('order-summary-loading').style.display = 'none';
+            document.getElementById('order-summary-content').style.opacity = 1;
+        });
+});
+</script>
+{% endblock %}

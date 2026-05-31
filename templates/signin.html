@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Stackex{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="row g-0 auth-split-card">
+
+                    <!-- LEFT PANEL -->
+                    <div class="col-md-5 auth-left-panel d-none d-md-flex">
+                        <div class="auth-left-content">
+                            <div class="auth-panel-logo mb-4">
+                                <svg viewBox="0 0 48 48" fill="none" style="width:52px;height:52px;">
+                                    <rect width="48" height="48" rx="12" fill="#D4A843" fill-opacity="0.15"/>
+                                    <path d="M12 19.3C12 15.3 15.3 12 19.3 12h9.4C32.7 12 36 15.3 36 19.3v.7h-6.7v-.7c0-1.5-1.2-2.7-2.7-2.7h-5.3c-1.5 0-2.7 1.2-2.7 2.7s1.2 2.7 2.7 2.7h5.3c4 0 7.3 3.3 7.3 7.3S32.7 36 28.7 36h-8c-4 0-7.3-3.3-7.3-7.3v-.7H20v.7c0 1.5 1.2 2.7 2.7 2.7h6.6c1.5 0 2.7-1.2 2.7-2.7s-1.2-2.7-2.7-2.7h-5.3C19.3 26 12 22.7 12 19.3z" fill="#D4A843"/>
+                                </svg>
+                            </div>
+                            <h2 class="auth-panel-title">Welcome back to Stackex</h2>
+                            <p class="auth-panel-text">The trusted marketplace for buying and selling precious metals at real-time market value.</p>
+
+                            <div class="auth-features mt-4">
+                                <div class="auth-feature-item">
+                                    <i class="bi bi-shield-check"></i>
+                                    <span>Verified & authenticated metals</span>
+                                </div>
+                                <div class="auth-feature-item">
+                                    <i class="bi bi-lock"></i>
+                                    <span>Secure Stripe payments</span>
+                                </div>
+                                <div class="auth-feature-item">
+                                    <i class="bi bi-truck"></i>
+                                    <span>Fully insured shipping</span>
+                                </div>
+                                <div class="auth-feature-item">
+                                    <i class="bi bi-graph-up"></i>
+                                    <span>Real-time spot price tracking</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT PANEL — FORM -->
+                    <div class="col-md-7 auth-right-panel">
+                        <div class="auth-form-wrap">
+                            <div class="mb-4">
+                                <h1 class="auth-title">Sign In</h1>
+                                <p class="auth-subtitle">Enter your credentials to access your account</p>
+                            </div>
+
+                            <form action="{{ url_for('signin') }}" method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                <div class="mb-3">
+                                    <label for="email" class="form-label">Email Address</label>
+                                    <div class="input-icon-wrap">
+                                        <i class="bi bi-envelope input-icon"></i>
+                                        <input type="email" class="form-control input-with-icon"
+                                               id="email" name="email"
+                                               placeholder="you@example.com" required autocomplete="email">
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="password" class="form-label mb-0">Password</label>
+                                        <a href="{{ url_for('forgot_password') }}" class="auth-link" style="font-size:12px;">Forgot password?</a>
+                                    </div>
+                                    <div class="input-icon-wrap">
+                                        <i class="bi bi-lock input-icon"></i>
+                                        <input type="password" class="form-control input-with-icon"
+                                               id="password" name="password"
+                                               placeholder="••••••••" required autocomplete="current-password">
+                                        <button type="button" class="input-icon-btn" onclick="togglePassword('password')">
+                                            <i class="bi bi-eye" id="password-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100 btn-auth">
+                                    Sign In <i class="bi bi-arrow-right ms-2"></i>
+                                </button>
+
+                                <p class="text-center mt-4" style="color:var(--text-muted);font-size:14px;">
+                                    Don't have an account?
+                                    <a href="{{ url_for('signup') }}" class="auth-link ms-1">Create one free</a>
+                                </p>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.auth-wrapper {
+    min-height: calc(100vh - 70px);
+    display: flex;
+    align-items: center;
+    padding: 40px 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(212,168,67,0.05) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(30,45,69,0.3) 0%, transparent 50%);
+}
+
+.auth-split-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+}
+
+/* Left Panel */
+.auth-left-panel {
+    background: linear-gradient(145deg, #0D1629 0%, #111E35 60%, #0A0E17 100%);
+    border-right: 1px solid var(--border);
+    padding: 48px 40px;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}
+.auth-left-panel::before {
+    content: '';
+    position: absolute;
+    top: -30%; left: -30%;
+    width: 160%; height: 160%;
+    background: radial-gradient(ellipse at 40% 40%, rgba(212,168,67,0.1) 0%, transparent 60%);
+    pointer-events: none;
+}
+.auth-left-content { position: relative; z-index: 1; }
+
+.auth-panel-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+    margin-bottom: 12px;
+}
+.auth-panel-text {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+}
+
+.auth-features { display: flex; flex-direction: column; gap: 14px; }
+.auth-feature-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+.auth-feature-item i {
+    color: var(--gold);
+    font-size: 16px;
+    width: 20px;
+    flex-shrink: 0;
+}
+
+/* Right Panel */
+.auth-right-panel {
+    padding: 48px 44px;
+    background: var(--bg-surface);
+}
+.auth-form-wrap { max-width: 400px; }
+
+.auth-title { font-size: 26px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+.auth-subtitle { font-size: 14px; color: var(--text-muted); }
+
+/* Input with icon */
+.input-icon-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.input-icon {
+    position: absolute;
+    left: 14px;
+    color: var(--text-muted);
+    font-size: 15px;
+    z-index: 2;
+    pointer-events: none;
+}
+.input-with-icon { padding-left: 40px !important; }
+.input-icon-btn {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0;
+    font-size: 15px;
+    z-index: 2;
+    transition: color 0.2s;
+}
+.input-icon-btn:hover { color: var(--gold); }
+
+.btn-auth {
+    height: 48px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+
+.auth-link {
+    color: var(--gold);
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+.auth-link:hover { color: var(--gold-light); }
+</style>
+
+<script>
+function togglePassword(id) {
+    const input = document.getElementById(id);
+    const eye = document.getElementById(id + '-eye');
+    if (input.type === 'password') {
+        input.type = 'text';
+        eye.className = 'bi bi-eye-slash';
+    } else {
+        input.type = 'password';
+        eye.className = 'bi bi-eye';
+    }
+}
+</script>
+{% endblock %}

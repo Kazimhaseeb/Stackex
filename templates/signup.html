@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}Create Account — Stackex{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-11">
+                <div class="row g-0 auth-split-card">
+
+                    <!-- LEFT PANEL -->
+                    <div class="col-md-4 auth-left-panel d-none d-md-flex">
+                        <div class="auth-left-content">
+                            <div class="auth-panel-logo mb-4">
+                                <svg viewBox="0 0 48 48" fill="none" style="width:52px;height:52px;">
+                                    <rect width="48" height="48" rx="12" fill="#D4A843" fill-opacity="0.15"/>
+                                    <path d="M12 19.3C12 15.3 15.3 12 19.3 12h9.4C32.7 12 36 15.3 36 19.3v.7h-6.7v-.7c0-1.5-1.2-2.7-2.7-2.7h-5.3c-1.5 0-2.7 1.2-2.7 2.7s1.2 2.7 2.7 2.7h5.3c4 0 7.3 3.3 7.3 7.3S32.7 36 28.7 36h-8c-4 0-7.3-3.3-7.3-7.3v-.7H20v.7c0 1.5 1.2 2.7 2.7 2.7h6.6c1.5 0 2.7-1.2 2.7-2.7s-1.2-2.7-2.7-2.7h-5.3C19.3 26 12 22.7 12 19.3z" fill="#D4A843"/>
+                                </svg>
+                            </div>
+                            <h2 class="auth-panel-title">Join Stackex</h2>
+                            <p class="auth-panel-text">Start trading precious metals with confidence.</p>
+
+                            <div class="auth-features mt-4">
+                                <div class="auth-feature-item">
+                                    <i class="bi bi-shield-check"></i>
+                                    <span>Authenticated metals only</span>
+                                </div>
+                                <div class="auth-feature-item">
+                                    <i class="bi bi-lock"></i>
+                                    <span>Secure Stripe payments</span>
+                                </div>
+                                <div class="auth-feature-item">
+                                    <i class="bi bi-person-check"></i>
+                                    <span>Buy & sell in one account</span>
+                                </div>
+                                <div class="auth-feature-item">
+                                    <i class="bi bi-graph-up"></i>
+                                    <span>Real-time spot prices</span>
+                                </div>
+                            </div>
+
+                            <div class="mt-5 pt-3" style="border-top:1px solid var(--border);">
+                                <p style="font-size:11px;color:var(--text-muted);line-height:1.6;">
+                                    By creating an account, you agree to our Terms of Service and Privacy Policy.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT PANEL — FORM -->
+                    <div class="col-md-8 auth-right-panel">
+                        <div class="auth-form-wrap" style="max-width:520px;">
+                            <div class="mb-4">
+                                <h1 class="auth-title">Create your account</h1>
+                                <p class="auth-subtitle">Free to join. Start trading in minutes.</p>
+                            </div>
+
+                            <form action="{{ url_for('signup') }}" method="POST" id="signupForm">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                                <!-- Name Row -->
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label for="first_name" class="form-label">First Name</label>
+                                        <div class="input-icon-wrap">
+                                            <i class="bi bi-person input-icon"></i>
+                                            <input type="text" class="form-control input-with-icon"
+                                                   id="first_name" name="first_name"
+                                                   placeholder="John" required autocomplete="given-name">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="last_name" class="form-label">Last Name</label>
+                                        <div class="input-icon-wrap">
+                                            <i class="bi bi-person input-icon"></i>
+                                            <input type="text" class="form-control input-with-icon"
+                                                   id="last_name" name="last_name"
+                                                   placeholder="Smith" required autocomplete="family-name">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Email -->
+                                <div class="mb-3">
+                                    <label for="email" class="form-label">Email Address</label>
+                                    <div class="input-icon-wrap">
+                                        <i class="bi bi-envelope input-icon"></i>
+                                        <input type="email" class="form-control input-with-icon"
+                                               id="email" name="email"
+                                               placeholder="you@example.com" required autocomplete="email">
+                                    </div>
+                                </div>
+
+                                <!-- Phone -->
+                                <div class="mb-3">
+                                    <label for="phone" class="form-label">Phone Number</label>
+                                    <div class="input-icon-wrap">
+                                        <i class="bi bi-telephone input-icon"></i>
+                                        <input type="tel" class="form-control input-with-icon"
+                                               id="phone" name="phone"
+                                               placeholder="+1 (555) 000-0000" required autocomplete="tel">
+                                    </div>
+                                </div>
+
+                                <!-- Passwords -->
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label for="password" class="form-label">Password</label>
+                                        <div class="input-icon-wrap">
+                                            <i class="bi bi-lock input-icon"></i>
+                                            <input type="password" class="form-control input-with-icon"
+                                                   id="password" name="password"
+                                                   placeholder="••••••••" required
+                                                   oninput="updateStrength(this.value)">
+                                            <button type="button" class="input-icon-btn" onclick="togglePassword('password')">
+                                                <i class="bi bi-eye" id="password-eye"></i>
+                                            </button>
+                                        </div>
+                                        <!-- Strength bar -->
+                                        <div class="strength-bar mt-2">
+                                            <div class="strength-fill" id="strength-fill"></div>
+                                        </div>
+                                        <div id="strength-label" style="font-size:11px;color:var(--text-muted);margin-top:4px;"></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="password_confirm" class="form-label">Confirm Password</label>
+                                        <div class="input-icon-wrap">
+                                            <i class="bi bi-lock-fill input-icon"></i>
+                                            <input type="password" class="form-control input-with-icon"
+                                                   id="password_confirm" name="password_confirm"
+                                                   placeholder="••••••••" required>
+                                            <button type="button" class="input-icon-btn" onclick="togglePassword('password_confirm')">
+                                                <i class="bi bi-eye" id="password_confirm-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100 btn-auth">
+                                    Create Account <i class="bi bi-arrow-right ms-2"></i>
+                                </button>
+
+                                <p class="text-center mt-4" style="color:var(--text-muted);font-size:14px;">
+                                    Already have an account?
+                                    <a href="{{ url_for('signin') }}" class="auth-link ms-1">Sign in</a>
+                                </p>
+                            </form>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.auth-wrapper {
+    min-height: calc(100vh - 70px);
+    display: flex;
+    align-items: center;
+    padding: 40px 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(212,168,67,0.05) 0%, transparent 60%);
+}
+.auth-split-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-light);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+}
+.auth-left-panel {
+    background: linear-gradient(145deg, #0D1629 0%, #111E35 60%, #0A0E17 100%);
+    border-right: 1px solid var(--border);
+    padding: 48px 36px;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}
+.auth-left-panel::before {
+    content: '';
+    position: absolute;
+    top: -30%; left: -30%;
+    width: 160%; height: 160%;
+    background: radial-gradient(ellipse at 40% 40%, rgba(212,168,67,0.08) 0%, transparent 60%);
+    pointer-events: none;
+}
+.auth-left-content { position: relative; z-index: 1; }
+.auth-panel-title { font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; }
+.auth-panel-text { font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+.auth-features { display: flex; flex-direction: column; gap: 14px; }
+.auth-feature-item { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-secondary); }
+.auth-feature-item i { color: var(--gold); font-size: 15px; width: 18px; flex-shrink: 0; }
+
+.auth-right-panel { padding: 48px 44px; }
+.auth-title { font-size: 24px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+.auth-subtitle { font-size: 14px; color: var(--text-muted); }
+
+.input-icon-wrap { position: relative; display: flex; align-items: center; }
+.input-icon { position: absolute; left: 14px; color: var(--text-muted); font-size: 15px; z-index: 2; pointer-events: none; }
+.input-with-icon { padding-left: 40px !important; }
+.input-icon-btn { position: absolute; right: 12px; background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0; font-size: 15px; z-index: 2; transition: color 0.2s; }
+.input-icon-btn:hover { color: var(--gold); }
+.btn-auth { height: 48px; font-size: 15px; font-weight: 600; }
+.auth-link { color: var(--gold); font-weight: 500; text-decoration: none; transition: color 0.2s; }
+.auth-link:hover { color: var(--gold-light); }
+
+.strength-bar { height: 4px; background: var(--border-light); border-radius: 2px; overflow: hidden; }
+.strength-fill { height: 100%; width: 0%; border-radius: 2px; transition: width 0.3s, background 0.3s; }
+</style>
+
+<script>
+function togglePassword(id) {
+    const input = document.getElementById(id);
+    const eye = document.getElementById(id + '-eye');
+    input.type = input.type === 'password' ? 'text' : 'password';
+    eye.className = input.type === 'text' ? 'bi bi-eye-slash' : 'bi bi-eye';
+}
+
+function updateStrength(val) {
+    const fill = document.getElementById('strength-fill');
+    const label = document.getElementById('strength-label');
+    let score = 0;
+    if (val.length >= 8) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+
+    const levels = [
+        { width: '25%', color: '#EF4444', text: 'Weak' },
+        { width: '50%', color: '#F59E0B', text: 'Fair' },
+        { width: '75%', color: '#38BDF8', text: 'Good' },
+        { width: '100%', color: '#22C55E', text: 'Strong' },
+    ];
+    if (val.length === 0) { fill.style.width = '0'; label.textContent = ''; return; }
+    const l = levels[score - 1] || levels[0];
+    fill.style.width = l.width;
+    fill.style.background = l.color;
+    label.textContent = l.text;
+    label.style.color = l.color;
+}
+</script>
+{% endblock %}

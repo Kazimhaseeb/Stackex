@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Earnings Dashboard — Stackex{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+
+    <!-- ===== HEADER ===== -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="page-title mb-1">Earnings Dashboard</h1>
+            <p style="color:var(--text-muted);font-size:14px;margin:0;">
+                Monitor your connected Stripe account balance, payouts, and manage product shipping labels.
+            </p>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- ===== LEFT COLUMN: Stripe Info & Balance ===== -->
+        <div class="col-lg-5">
+            <!-- Connected Account Card -->
+            <div class="card mb-4">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <i class="bi bi-stripe text-gold" style="font-size: 18px;"></i>
+                    <span>Stripe Account Info</span>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-column gap-3">
+                        <div class="d-flex justify-content-between border-bottom pb-2" style="border-color: var(--border) !important;">
+                            <span style="color:var(--text-muted); font-size:13px;">Email</span>
+                            <span style="font-weight: 500; color: var(--text-primary);">{{ account.email or 'N/A' }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between border-bottom pb-2" style="border-color: var(--border) !important;">
+                            <span style="color:var(--text-muted); font-size:13px;">Business Type</span>
+                            <span style="font-weight: 500; text-transform: capitalize; color: var(--text-primary);">{{ account.business_type or 'N/A' }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between border-bottom pb-2" style="border-color: var(--border) !important;">
+                            <span style="color:var(--text-muted); font-size:13px;">Country</span>
+                            <span style="font-weight: 500; text-transform: uppercase; color: var(--text-primary);">{{ account.country }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span style="color:var(--text-muted); font-size:13px;">Created At</span>
+                            <span style="font-weight: 500; color: var(--text-primary);">{{ account.created | datetimeformat }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Balance Card -->
+            <div class="card">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <i class="bi bi-wallet2 text-gold" style="font-size: 18px;"></i>
+                    <span>Stripe Balance</span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-6 border-end" style="border-color: var(--border) !important;">
+                            <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Available</div>
+                            {% for item in balance.available %}
+                                <div style="font-size: 24px; font-weight: 700; color: var(--success); margin-top: 4px;">
+                                    {{ "%.2f"|format(item.amount / 100) }} <span style="font-size: 14px; font-weight: 500;">{{ item.currency.upper() }}</span>
+                                </div>
+                            {% else %}
+                                <div style="font-size: 24px; font-weight: 700; color: var(--text-muted); margin-top: 4px;">0.00 USD</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-6">
+                            <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Pending</div>
+                            {% for item in balance.pending %}
+                                <div style="font-size: 24px; font-weight: 700; color: var(--warning); margin-top: 4px;">
+                                    {{ "%.2f"|format(item.amount / 100) }} <span style="font-size: 14px; font-weight: 500;">{{ item.currency.upper() }}</span>
+                                </div>
+                            {% else %}
+                                <div style="font-size: 24px; font-weight: 700; color: var(--text-muted); margin-top: 4px;">0.00 USD</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== RIGHT COLUMN: Payouts & Upcoming Labels ===== -->
+        <div class="col-lg-7">
+            <!-- Payouts Card -->
+            <div class="card mb-4">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <i class="bi bi-arrow-up-right-circle text-gold" style="font-size: 18px;"></i>
+                    <span>Payout History</span>
+                </div>
+                <div class="card-body" style="padding: 0;">
+                    <div class="list-group list-group-flush">
+                        {% for payout in payouts.data %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div style="font-weight: 500; font-size: 14px; color: var(--text-primary);">Payout Transfer</div>
+                                    <div style="font-size: 11px; color: var(--text-muted);">{{ payout.arrival_date | datetimeformat }}</div>
+                                </div>
+                                <div class="text-end">
+                                    <div style="font-weight: 600; color: var(--text-primary); font-size: 14px;">
+                                        {{ payout.amount / 100 }} {{ payout.currency.upper() }}
+                                    </div>
+                                    <span class="badge {% if payout.status == 'paid' %}bg-success{% else %}bg-warning{% endif %}" style="font-size: 10px; padding: 3px 8px;">
+                                        {{ payout.status | title }}
+                                    </span>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="p-4 text-center text-muted" style="font-size: 13px;">
+                                <i class="bi bi-info-circle me-1"></i>No payouts transferred yet.
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orders/Label Generation Card -->
+            <div class="card">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <i class="bi bi-box-seam text-gold" style="font-size: 18px;"></i>
+                    <span>Shipment Labels Queue</span>
+                </div>
+                <div class="card-body" style="padding: 0;">
+                    <div class="list-group list-group-flush">
+                        {% if upcoming_orders and upcoming_orders|length > 0 %}
+                            {% for order in upcoming_orders %}
+                                <div class="list-group-item d-flex justify-content-between align-items-center gap-3">
+                                    <div>
+                                        <div style="font-weight: 600; font-size: 14px; color: var(--text-primary);">
+                                            {{ order.products|join(', ') }}
+                                        </div>
+                                        <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                                            Order ID: <span style="font-family: monospace;">#{{ order.id }}</span> &middot; Status: <span class="text-capitalize">{{ order.status }}</span>
+                                        </div>
+                                    </div>
+                                    <button class="btn btn-primary btn-sm btn-generate-label" 
+                                            data-order-id="{{ order.id }}"
+                                            style="padding: 6px 14px; font-size: 12px; font-weight: 600;">
+                                        <i class="bi bi-printer me-1"></i>Generate Label
+                                    </button>
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="p-4 text-center text-muted" style="font-size: 13px;">
+                                <i class="bi bi-check2-circle text-success me-1"></i>All labels generated & shipped! No pending orders.
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const csrfToken = "{{ csrf_token() }}";
+        document.querySelectorAll('.btn-generate-label').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const orderId = btn.getAttribute('data-order-id');
+                
+                // Show loading state
+                const originalContent = btn.innerHTML;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Generating...';
+                btn.disabled = true;
+                
+                fetch('/generate_shipping_label', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({order_id: orderId})
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.pdf_url) {
+                        // Download PDF label
+                        const link = document.createElement('a');
+                        link.href = data.pdf_url;
+                        link.download = 'shipping_label.pdf';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        
+                        // Restore button
+                        btn.innerHTML = originalContent;
+                        btn.disabled = false;
+                    } else {
+                        alert('Failed to generate label: ' + (data.error || 'Unknown error'));
+                        btn.innerHTML = originalContent;
+                        btn.disabled = false;
+                    }
+                })
+                .catch(err => {
+                    alert('Error: ' + err);
+                    btn.innerHTML = originalContent;
+                    btn.disabled = false;
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}
